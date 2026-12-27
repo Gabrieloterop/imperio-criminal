@@ -70,7 +70,7 @@ function storyBeat(p,c,key,grade,data){
  case 'busWait':return S('Sí. Tengo que pasar por el centro antes de entrar a trabajar. ¿Tú también estás esperando?',R('rush','Sí. ¿Vas bien de tiempo?'),R('directions','No, pero puedo preguntar por el autobús en el quiosco.'),intro);
  case 'rush':p.busDay=d;p.busClosed=false;memory('bus','En la parada me contó que tenía un turno nuevo.');
   return S('Hoy empiezo en un turno nuevo y no quiero llegar tarde el primer día.',R('busJob','¿En qué vas a trabajar?'),R('encourage','Todavía hay tiempo. Respira un poco.',2),R('taxi','¿Quieres que compartamos un taxi?'));
- case 'busJob':return S('Trabajo de '+p.job+'. Me costó conseguir este horario. Por fin voy a tener las tardes libres.',R('workSearch','¿Sabes si están buscando a alguien más?'),R('goal','¿Qué piensas hacer con las tardes libres?'),intro);
+ case 'busJob':if(p.candidate)return S('Por ahora busco trabajo. ¿También estás buscando?',R('workSearch','Sí. ¿Has visto alguna vacante?'),askPlan,move);return S('Trabajo de '+p.job+'. Me costó conseguir este horario. Por fin voy a tener las tardes libres.',R('workSearch','¿Sabes si están buscando a alguien más?'),R('goal','¿Qué piensas hacer con las tardes libres?'),intro);
  case 'encourage':return S('Tienes razón. Salí con tanta anticipación que ni desayuné.',share,R('busJob','¿Y qué trabajo te tiene así?'),intro);
  case 'taxi':return S('El taxi nos cobra 4 PV entre los dos. Yo puedo poner mi mitad. ¿Nos vamos?',R('taxiYes','Sí, vamos al centro.',12,2),R('busJob','Mejor esperemos. ¿En qué trabajas?'),R('directions','Voy a preguntar por el autobús primero.'));
  case 'taxiYes':g.z=2;a.place=-1;c.spot=talkSpot();p.cash=amt(Math.max(0,p.cash-2));p.taxiDay=d;remember(p,'Compartimos un taxi al centro.');
@@ -86,6 +86,7 @@ function storyBeat(p,c,key,grade,data){
  case 'street_barrio':return S(c.opening||'¿Está libre este asiento?',R('introduce','Sí, adelante. Soy '+name+'. ¿Y tú?'),R('tired','Claro. ¿Día largo?'),R('mistake','Perdona, estoy esperando a alguien.',1));
  case 'street_friend':return S(c.opening,askJob,askFun,askPlan);
  case 'work':case 'myJob':
+  if(p.candidate)return S('Estoy buscando empleo. Me gustaría tener un horario fijo para poder ahorrar.',R('goal','¿Para qué estás ahorrando?'),R('workSearch','¿Dónde buscas trabajo?'),move);
   memory('work','Hablamos del trabajo de '+p.job+'.');
   return S('Trabajo de '+p.job+'. '+(p.trait==='ambicioso'?'Estoy pensando en pedir un aumento.':'Lo que más me cuesta son los horarios.'),R('pay','Si no te incomoda, ¿cuánto ganas?'),R('colleagues','¿Qué tal te llevas con el equipo?'),R('workSearch','¿Están contratando?'));
  case 'pay':
@@ -94,7 +95,7 @@ function storyBeat(p,c,key,grade,data){
  case 'colleagues':return S('Hay de todo. Una compañera me cubrió cuando tuve que salir corriendo por un asunto familiar. Todavía se lo debo.',R('family','¿Se resolvió lo de tu familia?'),R('friend','¿Me presentarías a alguien del equipo algún día?'),move);
  case 'workSearch':{
   let idx=jobs.findIndex(j=>j[0]===p.job);
-  if(idx<0||idx===4&&!a.license||jobs[idx][1]>g.skill)idx=0;
+  if(idx<0||jobSkill[idx]===9&&!a.license||jobs[idx][1]>g.skill)idx=0;
   return S('En el tablón vi un puesto de '+jobs[idx][0]+'. ¿Quieres que pregunte por ti?',R('jobTip','Sí, te lo agradecería.',5,0,idx),R('pay','Antes de decidir, ¿cuánto te pagan a ti?'),R('respect','Gracias, voy a mirar por mi cuenta.'))
  }
  case 'jobTip':if(!ok&&p.bond<10)return S('Prefiero no recomendar a alguien que apenas conozco. Puedes preguntar por el turno de ayudante en la plaza.',R('respect','Lo entiendo. Gracias por orientarme.'),askJob);

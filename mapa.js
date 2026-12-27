@@ -22,20 +22,20 @@ function mapSVG(big,selected){
  ${links.map(([a,b])=>`<path d="M${points[a]} L${points[b]}" fill="none" stroke="#917952" stroke-width="7"/><path d="M${points[a]} L${points[b]}" stroke="#fffbdb" stroke-width="4"/>`).join('')}
  <g transform="translate(539,34)" fill="#193d39"><text y="-8" text-anchor="middle" font-family="Georgia" font-size="14">N</text><path d="M0 -4L9 26 0 18 -9 26Z"/></g>
  ${points.map(([x,y],i)=>{
- const col=i===me?'#ac3e23':selected===i?'#925514':'#143e3b',len=names[i].length*9+16;
+ let value=mapValue(big,i);const col=value!==''?(value<30?'#7d4328':value<60?'#465b59':'#1d6354'):i===me?'#ac3e23':selected===i?'#925514':'#143e3b',len=names[i].length*9+16;
  return `<g data-act="pin ${i}" role="button" tabindex="0" aria-label="${names[i]}" transform="translate(${x},${y})" style="cursor:pointer">
  ${i===selected?'<circle r="21" stroke="#993b1a" fill="none" stroke-width="2"/>':''}
- <circle r="13" fill="${col}" stroke="#fff7d9" stroke-width="3"/><circle r="4" fill="#fff7d9"/><rect x="${-len/2}" y="16" rx="3" width="${len}" height="25" fill="${col}"/><text y="34" text-anchor="middle" fill="#fff5d9" font-family="Arial" font-size="15" font-weight="bold">${names[i]}</text></g>`
+ <circle r="13" fill="${col}" stroke="#fff7d9" stroke-width="3"/><circle r="4" fill="#fff7d9"/>${value!==''?'<circle r="15" fill="'+col+'"/><text y="5" text-anchor="middle" font-size="14" fill="white">'+value+'</text>':''}<rect x="${-len/2}" y="16" rx="3" width="${len}" height="25" fill="${col}"/><text y="34" text-anchor="middle" fill="#fff5d9" font-family="Arial" font-size="15" font-weight="bold">${names[i]}</text></g>`
  }).join('')}
  <text x="16" y="402" font-family="Georgia" font-style="italic" font-size="14" fill="#183834">${big?'Atlas nacional':'Plano urbano'} · ${year()}</text>
  </svg>`
 }
 function atlas(){
  let now=nation?g.city:g.z,d=spot>=0?spot:now,r=g.local[d],shop=g.world.shops[g.city*6+d];
- return heading(nation?'República de Vesper':cities[g.city],'El punto rojo marca tu ubicación. Selecciona un destino para consultar el costo antes de viajar.')+group(B('Barrios','scale 0',!nation?2:0),B('País','scale 1',nation?2:0))+atlasToolbar()+mapSVG(nation,d)+
+ return heading(nation?'República de Vesper':cities[g.city],'Elige una capa debajo del mapa para comparar indicadores. Selecciona un destino para consultar el costo antes de viajar.')+group(B('Barrios','scale 0',!nation?2:0),B('País','scale 1',nation?2:0))+atlasToolbar()+mapSVG(nation,d)+
  (nation?row(cities[d],Math.round(r.pop).toLocaleString('es-VE')+' hab. · Demanda '+r.demand+' % · Cajas a '+pv(r.price)+' · '+g.world.rivals[d].name,d===now?B('Ver calles','scale 0',true):B('Viajar · '+distance(d)+' h · '+pv(distance(d)*(g.car?2:3)),'trip '+d,true)):
  row((g.city?places:place)[d],shop.name+' · '+shop.status+' · '+shop.owner+'. '+desc[d],d===now?B('Entrar','tab 0',true):B(g.car?'Conducir · '+(g.sim.vehicleMods?5:8)+' min · 0,20 PV':'Caminar · 25 min','go '+d+' 0',true),d===now?'':B(g.local[g.city].strike>day()?'Bus suspendido':'Bus · 12 min · 0,40 PV','go '+d+' 1',false,g.local[g.city].strike>day())))+
- '<details><summary>Lista de destinos</summary>'+group(...(nation?cities:districts).map((n,i)=>B(n,'pin '+i)))+'</details>'+row('Exterior · vuelos y comercio','El pasaporte permite visitar otros mercados. Los viajes incluyen el regreso.',B('Agencia de viajes','tab 14'))
+ mapInfo21(nation?d:g.city,nation?-1:d)+'<details><summary>Lista de destinos</summary>'+group(...(nation?cities:districts).map((n,i)=>B(n,'pin '+i)))+'</details>'+row('Exterior · vuelos y comercio','El pasaporte permite visitar otros mercados. Los viajes incluyen el regreso.',B('Agencia de viajes','tab 14'))
 }
 function roomScene(){
  const w=g.world,h=w.shops[g.city*6+g.z],open=clock()>=360&&clock()<1380&&h.status==='abierto';

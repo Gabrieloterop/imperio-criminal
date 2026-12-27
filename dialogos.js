@@ -36,11 +36,13 @@ function pendingContact(p){
 function initialBeat(p,c,intro,m){
  let pending=pendingContact(p);
  if(pending==='arrive')return pending;
+ if(m&&p.vStory?.due<=day()&&m.text.startsWith('Ya sé cómo'))return 'vEnd';
  if(m){c.mail={text:m.text,day:m.day,kind:m.kind||mailKind(m.text)};return 'mail'}
  if(intro){c.opening=intro.line;return 'street_'+intro.source}
  if(pending)return pending;
  if(!p.met&&!p.bond)return 'first';
  if(p.last===day()&&p.lastScene?.call===c.call&&p.lastScene?.spot===c.spot&&p.lastScene&&p.lastScene.gen===g.gen&&p.lastScene.until>=g.t&&!p.task)return 'resume';
+ let special=recentTopic(p,c);if(special)return special;
  if(p.crew)return 'crew';
  if(p.love>=2)return 'couple';
  if(p.kin)return 'family';
@@ -57,13 +59,14 @@ function initialBeat(p,c,intro,m){
  return ['known','hobby','work','goal','local'][((p.visits||0)+p.id)%5]
 }
 function startChat(p,intro=null,m=null){
+ metric21(null,{chats:1});
  person(p);
  check(!p.task&&!p.departed&&age(p)>=18,'Ahora no puede conversar.');
  check(!(p.until>g.t)&&!(p.rel.rencor>=25&&p.last===day()),'Te pide un poco de espacio. Vuelve más tarde.');
  let call=!intro&&!present(p)&&(!p.kin||p.city!==g.city);
  if(call){
   check(m||p.bond||p.met,'No tienes su número.');
-  check(clock()>=360&&clock()<1380,'A esta hora no atiende.');pay(year()>2000?.1:.2)
+  check(clock()>=360&&clock()<1380,'A esta hora no atiende.');if(!(insideHome()&&ownHouse()?.items?.includes(2)))pay(year()>=2000?.1:.2)
  }
  let c={format:2,id:p.id,call,line:[],n:0,used:[],max:['con prisa','con sueño','con hambre'].includes(peopleStatus(p))?6:p.trait==='sociable'?14:11,spot:intro?.source==='bus'?'Parada de autobús':intro?.source==='turno'?'Salida del trabajo':intro?.source==='deporte'?'Zona de entrenamiento':intro?.source==='ventas'?'Puestos de venta':talkSpot(),shift:0};
  let first=initialBeat(p,c,intro,m);
@@ -110,7 +113,7 @@ function migrateConversation(){
  enterBeat(p,c,entry)
 }
 function enterBeat(p,c,key,grade=3,data=null){
- let result=storyBeat(p,c,key,grade,data);
+ let result=humanBeat(p,c,key,grade)||storyBeat(p,c,key,grade,data);
  check(result&&result.text&&result.options.length>=2,'Falta la continuación de esta charla.');
  // Agota solo las preguntas ya contestadas. Conserva los compromisos y el cambio de tema.
  const repeatable=new Set(['change','pause','gift','kind','respect','later','payNow','book','space','continue','sales','showStock']);
@@ -129,10 +132,11 @@ function enterBeat(p,c,key,grade=3,data=null){
   if(c.text.endsWith('?')){c.text=c.text.slice(0,c.text.lastIndexOf('¿')).trim()||'Me quedé con ganas de preguntarte algo.';c.line.at(-1)[1]=c.text+' Mejor lo dejamos para la próxima.'}
  }
 }
-function chooseLine(i,typed=''){
+function chooseLine(i){
  let c=g.world.chat,p=g.people[c.id],o=c.options[i];check(!c.done&&o,'Esa respuesta ya no está disponible.');
  let k=o.to;
  if(o.cost)check(g.cash>=o.cost,'Faltan '+pv(o.cost-g.cash)+'.');
+ if(k==='open21'){check(p.unit,'Contrato finalizado.');g.world.chat=null;g.plus.worker=p.id;navigate(38);tick(o.minutes);return}
  if(k==='showStock'){
   check(!c.call&&p.city===g.city,'Necesitas estar en la misma ciudad.');
   g.sim.preferred=p.id;for(let l of g.sim.lots)delete l.preview;
@@ -151,32 +155,13 @@ function chooseLine(i,typed=''){
  let plus=first&&k!=='change'&&k!=='dismiss'&&p.rel.rencor<8?Math.min(10-p.progress,grade<2?0:c.n===0&&p.last!==day()?4:grade===4?3:2):0;
  if(plus>0){bond(p,plus,{amistad:1,familiaridad:1});p.progress+=plus}
  c.n++;c.used.push(k);p.last=day();p.topics[k]=(p.topics[k]||0)+1;
- c.line.push(['yo',typed||o.label]);
+ c.line.push(['yo',o.label]);
  if(c.n%3===0&&!['dismiss','sorry','hurt','doubt','leaveIt'].includes(k))c.line.push(['gesto',gesture(p,c)]);
  enterBeat(p,c,k,grade,o.data);
- put(p.turns,{day:day(),u:typed||o.label,line:c.text},24);
+ put(p.turns,{day:day(),u:o.label,line:c.text},24);
  if(c.done&&previous!=='dismiss')c.line.push(['gesto',c.call?'Alguien necesita el teléfono.':'Mira el reloj. Ya es hora de irse.']);
  tick(o.minutes);verifyConversation(c,p)
 }
-function plainLine(t){return norm(String(t)).replace(/[^a-z0-9 ]+/g,' ').replace(/ +/g,' ').trim()}
-function writtenReply(text){
- let c=g.world.chat,s=plainLine(text);if(!s)return;
- let idx=c.options.findIndex(o=>plainLine(o.label)===s);
- if(idx<0&&/^[123]$/.test(s))idx=+s-1;
- let safe=c.options.map((o,i)=>({...o,i})).filter(o=>!o.cost&&o.minutes<10&&!['promise','dismiss','book','showStock','presentFriend','teamYes','acceptDeal','confront','cancel','trustStory','wrap','space','raise','recommend','help','jobTip','unbook'].includes(o.to));
- if(idx<0){
-  let words=s.split(' ').filter(x=>x.length>3&&!['para','como','pero','este','algo','estas','tengo','bien','hacer','quiero'].includes(x));
-  let entries=safe.filter(o=>words.length&&words.every(w=>plainLine(o.label).split(' ').includes(w)));
-  if(entries.length===1&&!/^(no|nunca|tampoco) /.test(s))idx=entries[0].i
- }
- if(idx<0&&/^(si|claro|no|no gracias|por supuesto)$/.test(s)){
-  let hits=safe.filter(o=>(s.startsWith('no')?/^(no|prefiero|hoy no)\b/:/^(si|claro|de acuerdo|vamos)\b/).test(plainLine(o.label)));
-  if(hits.length===1)idx=hits[0].i
- }
- if(c.options[idx]&&!c.options[idx].cost&&safe.some(o=>o.i===idx)){chooseLine(idx,/^[123]$/.test(s)?'':text);return}
- say('Elige una de las respuestas visibles para continuar. Las decisiones con costo o compromiso se confirman con su botón.')
-}
-function speech(){let t=$('phrase').value.trim();if(t)run('say',t)}
 function dialogue(){
  let c=g.world.chat,p=g.people[c.id];
  let history=c.line.map(([k,s])=>'<div class="'+(k==='yo'?'mine':k==='gesto'?'act':'them')+'">'+(k==='gesto'?'':'<small>'+esc(k==='yo'?friendName():who(p))+'</small>')+esc(s)+'</div>').join('');
@@ -184,7 +169,7 @@ function dialogue(){
  return '<section class="conversation"><div class="row"><div class="tag">'+esc(c.call?'Por teléfono · '+cities[p.city]:c.spot)+' · '+time()+'</div>'+B(c.done?'Volver':'Despedirme','bye')+'</div>'+
  '<h2>'+esc(p.name)+'</h2><p class="sub">'+esc([age(p)+' años',p.style,peopleStatus(p),stageName(p)].join(' · '))+'</p>'+
  '<div class="lines" role="log" aria-live="polite">'+history+'</div>'+
- (c.done?B('Cerrar la charla','bye',true):'<div class="responses">'+choices+'</div>'+fold('Responder con mis palabras','<form id="speech"><input id="phrase" maxlength="180" required autocomplete="off" aria-label="Respuesta" placeholder="Una de las opciones, en tus palabras"><button class="hot">Decir</button></form><p class="sub">Se interpretan las respuestas de esta escena. Para gastos y compromisos usa el botón correspondiente.</p>'))+'</section>'
+ (c.done?B('Cerrar la charla','bye',true):'<div class="responses">'+choices+'</div>')+'</section>'
 }
 function conversationView(){
  return '<div class="desk focusChat" style="--zoom:'+Number(g.sim.size)+'"><header><small>'+esc(cities[g.city])+' · '+esc(fmtDate())+'</small><strong>'+esc(pv(g.cash))+'</strong></header><section class="box">'+dialogue()+'</section><footer>'+'<span id="storageStatus">'+esc(storageLabel())+'</span>'+group(B('Exportar','export'),B('Portada','home'))+'</footer></div>'

@@ -2,9 +2,9 @@
 // Encuentros no bloqueantes. Se pueden dejar pasar sin perder el turno.
 function crossPaths(k,j){
  let a=g.sim;
- if(!['go','enter','shift','train','meal','lot','listen','hobby','soup','trip','wait'].includes(k)||locked()||g.sentence>day())return;
+ if(!['go','enter','shift','train','meal','lot','bulkBuy','listen','hobby','soup','trip','wait'].includes(k)||locked()||g.sentence>day())return;
  if(a.intro?.until>g.t&&a.intro.city===g.city&&a.intro.z===g.z)return;
- let source=k==='go'&&j===1?'bus':k==='go'?'calle':k==='shift'?'turno':k==='train'?'deporte':k==='lot'?'ventas':k==='enter'?'local':'barrio';
+ let source=k==='go'&&j===1?'bus':k==='go'?'calle':k==='shift'?'turno':k==='train'?'deporte':['lot','bulkBuy'].includes(k)?'ventas':k==='enter'?'local':'barrio';
  let rate=Math.min(.88,.36+g.sim.attr[3]*.028+g.sim.sk[0]/600+(source==='bus'?.15:0));
  if(clock()<360||clock()>=1380||rnd()>rate)return;
  let pool=g.people.filter(p=>present(p)&&!p.task&&p.last!==day()&&!(p.until>g.t));

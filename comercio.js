@@ -4,7 +4,7 @@ const products=[['Fruta',.35,1,3],['Café molido',1,1,20],['Casetes',1.6,1,0],['
  roles=['Recluta','Conductor','Vendedor','Seguridad','Mecánico','Contador','Abogado','Gerente','Teniente','Subjefe'],
  roleBonus=['Encargos generales','Mejora las entregas','Mejora ventas delegadas','Apoyo en combate','Menor costo de flete','Ahorro operativo','Reduce presión al cierre','Bono de ingresos','Mejor tasa en misiones','Coordina al equipo'];
 const hasRole=i=>crew().some(p=>p.role===i),
- cargoSpace=()=>[0,7,28,70][g.car]+(g.car&&g.sim.rack?15:0),
+ cargoSpace=()=>vehicleSpace[g.car]+(g.car&&g.sim.rack?15:0),
  carried=()=>g.sim.lots.reduce((v,l)=>v+(l.store==null?l.n*products[l.id][2]:0),0),
  capacity=()=>8+(g.sim.bundle||0)+cargoSpace(),
  depot=c=>g.assets.filter(h=>h.city===c&&(h.kind===4||h.rooms?.some(r=>r.type===2))).reduce((v,h)=>v+100*h.floors,0),
@@ -13,27 +13,29 @@ const hasRole=i=>crew().some(p=>p.role===i),
  priceKey=(id,c)=>c+'-'+id,
  clients=()=>g.people.filter(p=>p.city===g.city&&!p.departed&&!p.task&&age(p)>=18),
  moneyInput=(id,def,max)=>{let n=valOf(id,def);check(Number.isFinite(n)&&n>0&&n<=max&&Number.isInteger(n),'Cantidad no válida. Máximo '+max+'.');return n};
-function quote(id,c=g.city){
+function quote(id,c=g.city,z=c===g.city?g.z:1){
  let a=g.sim,[name,base,,,illegal]=products[id],key=priceKey(id,c),flow=a.supply[key]||{buy:0,sold:0},phase=day()+id*7+c*11;
- let demand=clip(g.local[c].demand*.59+15*Math.sin(phase*.68)+((id+c)%3)*8-flow.sold*4+(a.holiday?10:0));
- let cost=amt(base*(.76+((id+c*3)%7)*.062+.09*Math.sin(phase*.28)+flow.buy*.009)*(1-a.sk[14]*.001)*(1-diff(0)/100));
- let retail=amt(base*((illegal?1.24:.88)+demand/135));
- return {cost,retail,demand:Math.round(demand),stock:Math.max(0,6+phase%11-flow.buy),key}
+ let b=g.local[c].blocks[z];
+ let demand=clip((illegal?b.use*.5:b.wealth*.26-11)+g.local[c].demand*.59+15*Math.sin(phase*.68)+((id+c)%3)*8-flow.sold*.65+(a.holiday?10:0));
+ let cost=amt(g.v2.prices*base*(.76+((id+c*3)%7)*.062+.09*Math.sin(phase*.28)+Math.min(flow.buy,32)*.009)*(1-a.sk[14]*.001)*(1-diff(0)/100));
+ let retail=amt(g.v2.prices*base*((illegal?1.24:.88)+demand/135));
+ return {cost,retail,demand:Math.round(demand),stock:Math.max(0,110+phase%65-flow.buy),key}
 }
 function flowFor(key){return g.sim.supply[key]??={buy:0,sold:0}}
 function potential(l,n,price,p,c=g.city){
  let q=quote(l.id,c),factor=Math.round(68*(1-price/q.retail)+(q.demand-60)*.30+l.quality*3+Math.min(16,(p.bond||0)*.14+(p.buys||0)*2)-Math.max(0,n-2)*2+g.sim.sk[13]*.1);
  return odds(12,73,factor-(products[l.id][4]?13:0))
 }
-function bookSale(l,n,amount,c,mode,p,fee=0){
+function bookSale(l,n,amount,c,mode,p,fee=0,z){
  let a=g.sim,q=quote(l.id,c),profit=amt(amount-l.cost*n-fee),credit=mode==='Crédito';
  if(p){if(!credit)p.cash=amt(p.cash-amount);else p.reserved=amt((p.reserved||0)+amount);
  p.buys=(p.buys||0)+1;p.met=true;bond(p,2,{respeto:1});remember(p,'Compré '+products[l.id][0]+' por '+pv(amount)+'.')}
- if(credit)a.deals.push({id:p.id,due:day()+3,amount});else add(amount);
+ if(credit)a.deals.push({id:p.id,due:day()+3,amount});else add(amount,mode,products[l.id][4]?4:2);
+ metric21(null,{qty:n});metric21("trade",{qty:n,sales:amount,cost:n*l.cost,loss:fee},l.id);
  flowFor(q.key).sold+=n;
  a.ledger.sold+=n;a.ledger.net=amt(a.ledger.net+profit);
  put(a.trades,fmtDate()+' · '+mode+' · '+n+' × '+products[l.id][0]+' en '+cities[c]+' · Margen '+pv(profit),90);
- reputation(3);gain(13);if(products[l.id][4]){g.wanted+=4;reputation(4)}
+ reputation(3);gain(13);if(products[l.id][4]){impactSale(l,n,c,z);g.wanted+=2;reputation(4)}
  return mode+' · '+pv(amount)+' · Margen '+pv(profit)+(credit?' · Vence en 3 días.':'')
 }
 function takeLot(i,n){
@@ -48,7 +50,7 @@ function sellLot(i,mode){
  let value=amt(n*price),budget=amt(p.cash-(p.reserved||0));
  check(value<=budget,'Presupuesto disponible · '+pv(budget));
  if(mode===1)check(p.bond>=15||p.buys>=2,'El crédito exige 15 de confianza o dos compras.');
- let outcome=potential(l,n,price,p),risk=products[l.id][4]?Math.max(3,11-diff(2)/2+Math.floor(g.wanted/8)):0;
+ let outcome=potential(l,n,price,p),risk=products[l.id][4]?policing():0;
  if(mode===3){a.previewIndex=i;l.preview={price,n,id:p.id};log(p.name+' · '+outcome.pct+' % de venta · Riesgo de decomiso '+risk+' %');return}
  if(mode===2)check(o.day===day()&&o.city===g.city,'Oferta vencida.');
  let key='client'+p.id+'-'+l.id;
@@ -64,9 +66,9 @@ function sellLot(i,mode){
 function finishDelivery(p,t){
  let a=g.sim,l=t.lot,q=quote(l.id,t.dest),res=attempt(odds(22,64,(p.role===2?13:p.role===1?9:0)+p.training+p.bond*.1+q.demand*.12));
  if(!expired(l)&&res>=3){
-  let total=amt(l.n*q.retail);log(p.name+' · '+bookSale(l,l.n,total,t.dest,'Reparto',null,t.fee));a.teamXP+=6;a.ledger.tasks++
+  let total=amt(l.n*q.retail);metric21(p,{tasks:1,wins:1,sales:total,qty:l.n,cost:l.n*l.cost,loss:t.fee},l.id);metric21(null,{tasks:1});log(p.name+' · '+bookSale(l,l.n,total,t.dest,'Reparto',null,t.fee));a.teamXP+=6;a.ledger.tasks++
  }else{
-  a.ledger.net=amt(a.ledger.net-t.fee);
+  metric21(p,{tasks:1,loss:t.fee+(expired(l)?l.cost*l.n:0)});a.ledger.net=amt(a.ledger.net-t.fee);
   if(expired(l)){a.ledger.net=amt(a.ledger.net-l.cost*l.n);log('El envío venció en tránsito.')}
   else{a.lots.push(l);log(p.name+' regresó con la carga sin vender.')}
  }
@@ -99,14 +101,14 @@ function closeMarket(d,notes){
 }
 function shopLine([name,base,size,days,risk],id){
  let q=quote(id);
- return row(name+' · '+pv(q.cost),q.stock+' disponibles · Demanda '+q.demand+' % · Referencia '+pv(q.retail)+' · Volumen '+size+(days?' · Dura '+days+' días':'')+(risk?' · Riesgo de decomiso':''),numField('qty'+id,'Cantidad',1,1,q.stock),B('Comprar','lot '+id,true,!q.stock))
+ return row(name+' · '+pv(q.cost),q.stock+' disponibles · Demanda '+q.demand+' % · Referencia '+pv(q.retail)+' · Volumen '+size+(days?' · Dura '+days+' días':'')+(risk?' · Riesgo de decomiso':''),numField('qty'+id,'Cantidad',1,1,q.stock),B('Comprar','bulkBuy '+id+' 0',true,!q.stock),B('Al depósito','bulkBuy '+id+' 1',false,!depot(g.city)))
 }
 function lotView(l,i){
  let [name,,weight]=products[l.id],q=quote(l.id),a=g.sim,h=l.preview||{},list=clients().sort((p,q)=>(q.buys||0)-(p.buys||0)||q.cash-p.cash),p=list.find(p=>p.id===(h.id??a.preferred))||list[0],price=h.price??q.retail,n=Math.min(h.n||1,l.n),o=l.offer;
- if(l.store!=null)return row(name+' × '+l.n,'Depósito en '+cities[l.store],B('Retirar','warehouse '+i,false,l.store!==g.city));
+ if(l.store!=null)return row(name+' × '+l.n,'Depósito en '+cities[l.store],B('Asignar a personal','tab 35'),B('Retirar','warehouse '+i,false,l.store!==g.city));
  let info=name+' × '+l.n+' · Costo '+pv(l.cost)+' · Calidad '+['Normal','Buena','Superior'][l.quality]+(l.end?' · Vence '+fmtDate(l.end):'');
  let pr=p?potential(l,n,price,p):null;
- return fold(info,(o&&o.city===g.city?row('Contraoferta · '+g.people[o.id].name,o.n+' × '+pv(o.price),B('Aceptar hoy','resell '+i+' 2',true)):'')+(p?
+ return fold(info,B('Asignar a personal','tab 35')+(o&&o.city===g.city?row('Contraoferta · '+g.people[o.id].name,o.n+' × '+pv(o.price),B('Aceptar hoy','resell '+i+' 2',true)):'')+(p?
  '<label>Cliente<select id="buyer'+i+'">'+list.map(x=>'<option value="'+x.id+'" '+(p===x?'selected':'')+'>'+esc(x.name+' · '+pv(x.cash-(x.reserved||0))+' · '+(x.buys||0)+' compras')+'</option>').join('')+'</select></label><div class="fields">'+numField('units'+i,'Unidades',n,1,l.n)+numField('price'+i,'Precio por unidad',price,.01,amt(q.retail*3),.01)+'</div>'+
  group(B('Calcular sin vender','resell '+i+' 3'),B('Ofrecer · 20 min','resell '+i+' 0',true),B('A crédito · 3 días','resell '+i+' 1'))+
  note('Último cálculo · '+pr.pct+' % al ofrecer '+n+' × '+pv(price)+' a '+p.name+' · Margen '+pv(n*(price-l.cost))+' · '+pr.detail+(products[l.id][4]?' · Riesgo policial adicional.':'')):'Sin clientes hoy.')+
@@ -115,13 +117,12 @@ function lotView(l,i){
 }
 function market(){
  let a=g.sim,t=a.contract||{id:(day()+g.city)%10,n:3,c:g.city,end:day()+3},s=products[t.id][0],v=t.pay||amt(quote(t.id).retail*3.5);
- return heading('Compra y reventa',cities[g.city]+' · Carga '+carried()+'/'+capacity()+' · Depósito '+stored(g.city)+'/'+depot(g.city))+
- group(B('Mochila +8 · 6 PV','bagup 8',false,a.bundle>=8),B('Carrito +24 · 24 PV','bagup 24',false,a.bundle>=24),B('Transporte','tab 23'))+
+ return shortcuts21()+heading('Compra y reventa',cities[g.city]+' · Carga '+carried()+'/'+capacity()+' · Depósito '+stored(g.city)+'/'+depot(g.city))+
+ group(B('Venta al mayor','tab 28',true),B('Mochila +8 · 6 PV','bagup 8',false,a.bundle>=8),B('Carrito +24 · 24 PV','bagup 24',false,a.bundle>=24),B('Transporte','tab 23'))+
  (a.lots.length?'<div class="tag">Tus lotes</div>'+a.lots.map(lotView).join(''):note('Compra tu primer lote. Puedes ajustar el precio, elegir cliente y consultar el margen antes de ofrecer.'))+
- fold('Mayorista · mercancía legal',products.map((p,i)=>!p[4]?shopLine(p,i):'').join(''),!a.lots.length)+
- fold('Mercado clandestino · mercancía ficticia',products.map((p,i)=>p[4]?shopLine(p,i):'').join(''))+
+ bulkPanel()+
  fold('Pedidos y contratos',row(s+' × 3 · '+cities[t.c],'Entrega antes del cierre del '+fmtDate(t.end)+' por '+pv(v),a.contract?B('Entregar','fulfil'):B('Aceptar pedido','contract '+t.id)))+
- fold('Precios por región',products.map(([s],i)=>row(s,cities.map((c,j)=>c+' '+pv(quote(i,j).retail)).join(' · '))).join(''))+
+ fold('Precios por región',products.map(([s],i)=>lotCategory(products[i])!==g.v2.category?'':row(s,cities.map((c,j)=>c+' '+pv(quote(i,j).retail)).join(' · '))).join(''))+
  fold('Libro comercial · '+pv(a.ledger.net),note('Margen acumulado de ventas y pérdidas de inventario. Incluye créditos pendientes. Excluye gastos personales y equipo.')+a.deals.map(x=>row(g.people[x.id].name,pv(x.amount)+' · '+fmtDate(x.due))).join('')+a.trades.map(s=>'<p>'+esc(s)+'</p>').join(''))
 }
 function tradeAction(k,i,j){

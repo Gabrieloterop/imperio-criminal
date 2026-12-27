@@ -18,6 +18,7 @@ const isOpen=(i,m=clock())=>m>=venues[i][2]*60&&m<venues[i][3]*60,
 function venueList(z=-1,query=''){
  let a=g.sim;return venues.map((v,i)=>{
  let [name,area,,,service,cost]=v;
+ if(year()<siteYear(i))return '';
  if(z>=0&&area!==z||!norm(name).includes(norm(query)))return '';
  let f=a.filter||0;
  if(!query&&((f===1&&!isOpen(i))||(f>1&&![[2,18],[19,5,11],[3,14,17],[1,6,7,8,12,23],[16,17]][f-2].includes(service))))return '';
@@ -30,8 +31,8 @@ function directory(){
 }
 function enterPlace(i){
  let [s,z,,,t]=venues[i],m=z===g.z?5:25;
- check(isOpen(i,(clock()+m)%DAY),'El local estará cerrado a tu llegada.');g.z=z;g.sim.place=i;spend(m,1,'Llegas a '+s+'.');tab=0;
- if(!locked()&&i===1)tab=t
+ check(year()>=siteYear(i)&&isOpen(i,(clock()+m)%DAY),'El local estará cerrado a tu llegada.');g.z=z;g.sim.place=i;spend(m,1,'Llegas a '+s+'.');tab=0;
+ if(!locked()&&[1,3,18,37,42,43,65,66].includes(i))tab=t;else if(!locked()&&[29,30].includes(i))tab=34
 }
 function peopleStatus(p){
  npcLife(p);let n=p.vitals;
@@ -44,17 +45,17 @@ function wornBonus(p){
 function interact(p,kind,c,first){
  let a=g.sim,sk=kind==='afecto'?3:kind==='ayuda'?2:kind==='cita'?1:0,condition=peopleStatus(p),
  adjust=p.bond*.20-p.rel.rencor*.6+({'de buen humor':10,'con hambre':-10,'con sueño':-12,'con prisa':-13,'bajo presión':-8}[condition]||0)+(p.trait==='sociable'?6:p.trait==='reservado'?-5:0)+(!c.call&&a.needs[2]<28?-14:0)+(p.habit===2&&kind==='deporte'?10:0);
- if(!c.call){adjust+=a.needs[4]<20?-4:0;adjust+=wornBonus(p)}
+ if(!c.call){adjust+=a.needs[4]<20?-4:0;adjust+=wornBonus(p)-(g.plus.clean<25?7:0)-(g.plus.style<20?4:0)-Math.floor(g.plus.distrust/15)}
  let o=odds(sk,72,adjust);a.ledger.talk++;a.needs[6]=clip(a.needs[6]+8);p.vitals[3]=clip(p.vitals[3]+3);
  if(!first||p.progressDay===day()&&p.progress>=10)return 2;
  let grade=attempt(o);if(grade===4)reputation(0);return grade
 }
 function staffPage(){
  let a=g.sim;
- return heading('Personal','Organización de nivel '+level(a.teamXP)+' · Nómina de '+pv(crew().reduce((s,p)=>s+p.pay+(p.housed?2:0),0))+' por día.')+
+ return group(B('Empleo legal','tab 29'),B('Órdenes','tab 7'))+heading('Personal','Organización de nivel '+level(a.teamXP)+' · Nómina de '+pv(crew().reduce((s,p)=>s+p.pay+(p.housed?2:0),0))+' por día.')+
  group(B('Reclutar','tab 3'),B('Misiones','tab 7'))+
  crew().map(p=>{let i=p.id;return row(p.name,roles[p.role]+' · '+roleBonus[p.role]+' · Experiencia '+p.training+' · '+pv(p.pay)+' diarios · '+(p.housed?'Con alojamiento':'Sin alojamiento')+' · '+(cars[p.assigned]||'Sin vehículo'))+
- (p.task?note('Trabajando'):fold('Administrar a '+who(p),selectBox('role'+i,'Cargo',roles,p.role)+group(B('Asignar cargo','staffing '+i+' 0'),B('Entrenar · 6 PV','staffing '+i+' 1'),B('Aumentar sueldo +1','staffing '+i+' 2'),B('Alojamiento +2/día','staffing '+i+' 3',false,p.housed),B(p.assigned?'Devolver vehículo':'Ceder vehículo de reserva','staffing '+i+' 4'))))}).join('')
+ (p.task?note('Trabajando'):link21(p)+fold('Administrar a '+who(p),selectBox('role'+i,'Cargo',roles,p.role)+group(B('Asignar cargo','staffing '+i+' 0'),B('Entrenar · 6 PV','staffing '+i+' 1'),B('Aumentar sueldo +1','staffing '+i+' 2'),B('Alojamiento +2/día','staffing '+i+' 3',false,p.housed),B(p.assigned?'Devolver vehículo':'Ceder vehículo de reserva','staffing '+i+' 4'))))}).join('')
 }
 function services(){
  let a=g.sim,w=g.world,s=day()%goods.length,auction=2+day()%7;
@@ -76,7 +77,7 @@ function cityAction(k,i,j){
   if(j===1){pay(6);x.training=Math.min(20,x.training+2)}
   if(j===2){x.pay++;bond(x,5,{lealtad:5})}
   if(j===3){x.housed=true;bond(x,5,{lealtad:6})}
-  if(j===4){if(x.assigned){g.fleet.push(x.assigned);x.assigned=0}else{check(g.fleet.length,'Necesitas un vehículo de reserva.');x.assigned=g.fleet.pop()}}
+  if(j===4){if(x.assigned){check(load21(x)<=cap21(x)-vehicleSpace[x.assigned],"Retira carga primero");g.fleet.push(x.assigned);x.assigned=0}else{check(g.fleet.length,'Necesitas un vehículo de reserva.');x.assigned=g.fleet.pop()}}
   gain(20);spend(j===1?60:10,1,'Personal actualizado · '+x.name);break}
  case 'filter':a.filter=i;break;
  case 'enter':enterPlace(i);break;

@@ -2,7 +2,7 @@
 // IndexedDB almacena tres ranuras y una copia anterior por ranura. El espejo síncrono
 // de localStorage permite recuperar incluso si el navegador interrumpe una escritura.
 let storageDB=null,storageReady=typeof indexedDB==='undefined',localMode='localStorage',ramSlots={},saveSerial=Promise.resolve(),lastStamp=0;
-const storageName='ImperioCriminal',storageStore='partidas';
+const storageName='ImperioCriminalLegado2',storageStore='partidas';
 function openStorage(){
  return new Promise((resolve,reject)=>{
   const req=indexedDB.open(storageName,1);
@@ -23,16 +23,17 @@ function idbWrite(record){
   req.onsuccess=()=>{
    const old=req.result;if(old&&old.stamp>record.stamp)return;
    const previous=old?.state!==record.state?old?.state:old?.previous;
-   store.put({...record,previous:previous||null});
+   const history=[...new Set([previous,...(old?.history||[])].filter(s=>s&&s!==record.state))].slice(0,3);
+   store.put({...record,previous:history[0]||null,history});
   };
   tx.oncomplete=()=>resolve();tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error||Error('Escritura cancelada'));
  })
 }
 function localEntry(s){
- try{let state=localStorage.getItem('vesper.mundovivo.'+s);return state?{slot:s,state,stamp:Number(localStorage.getItem('vesper.stamp.'+s))||0}:null}catch{return null}
+ try{let state=localStorage.getItem('vesper.legado2.'+s);return state?{slot:s,state,stamp:Number(localStorage.getItem('vesper.legado2.stamp.'+s))||0}:null}catch{return null}
 }
 function localMirror(record){
- try{localStorage.setItem('vesper.mundovivo.'+record.slot,record.state);localStorage.setItem('vesper.stamp.'+record.slot,String(record.stamp));return true}catch{return false}
+ try{localStorage.setItem('vesper.legado2.'+record.slot,record.state);localStorage.setItem('vesper.legado2.stamp.'+record.slot,String(record.stamp));return true}catch{return false}
 }
 function stateFor(s){
  try{return JSON.parse((ramSlots[s]||localEntry(s))?.state||'null')}catch{return null}
@@ -56,6 +57,7 @@ function persistState(s,text){
  let prev=ramSlots[s]||localEntry(s);
  lastStamp=Math.max(lastStamp+1,Date.now());
  const record={slot:s,state:text,stamp:lastStamp,previous:prev?.state!==text?prev?.state||null:prev?.previous||null};
+ record.history=[...new Set([record.previous,...(prev?.history||[])].filter(v=>v&&v!==text))].slice(0,3);
  ramSlots[s]=record;
  let mirror=localMirror(record);
  saveOK=mirror;
@@ -70,9 +72,9 @@ function persistState(s,text){
 }
 function refreshStorageLabel(){let el=document.getElementById('storageStatus');if(el)el.textContent=storageLabel()}
 function storageLabel(){return saveOK?'Guardado local · '+localMode+(db?' + SQLite':''):storageDB?'Guardando… · Exporta una copia si persiste':'Guardado no confirmado · Exporta una copia'}
-async function localPrevious(){
- let previous=ramSlots[slot]?.previous;
- if(!previous&&storageDB){const entry=(await idbReadAll()).find(r=>r.slot===slot);previous=entry?.previous}
+async function localPrevious(index=0){
+ let previous=ramSlots[slot]?.history?.[index]||(index===0?ramSlots[slot]?.previous:null);
+ if(!previous&&storageDB){const entry=(await idbReadAll()).find(r=>r.slot===slot);previous=entry?.history?.[index]||(index===0?entry?.previous:null)}
  if(!previous){say('Todavía no hay una copia local anterior.');return}
  if(confirm('¿Restaurar la copia local anterior? Tu estado actual pasará al respaldo.')){safeState(JSON.parse(previous));save()}
 }

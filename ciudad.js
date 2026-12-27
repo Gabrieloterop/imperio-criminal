@@ -59,16 +59,9 @@ function bank(){
  stocks.map((v,i)=>row(v,pv(w.quote[i])+' por título · Tienes '+w.invest[i]+' · Dividendos cada 30 días.',B('Comprar','trade '+i+' 1'),B('Vender','trade '+i+' 0',false,!w.invest[i]))).join('')+
  row('Movimientos bancarios',w.ledger.slice(0,8).join('  •  ')||'No hay operaciones.')
 }
-function profileForm(){
- return '<details><summary>Personalizar personaje</summary>'+[['identidad','Sexo o identidad'],['aspecto','Estatura, complexión, ojos, piel y cabello'],['origen','Antecedentes familiares'],['caracter','Personalidad'],['ropa','Ropa y accesorios'],['marcas','Barba, cicatrices y tatuajes']].map(([k,label])=>'<label>'+label+'<input maxlength="96" id="'+k+'" value="'+esc(g?.world?.body?.[k]||'')+'"></label>').join('')+'<label>Cumpleaños en 1971 o 1972<input type="date" min="1971-01-02" max="1972-01-01" value="1972-01-01" id="birth" '+(g?'disabled':'')+'></label>'+(g?B('Guardar cambios','edit'):'')+'</details>'
-}
-function editBody(creating){
- for(let k of ['identidad','aspecto','origen','caracter','ropa','marcas'])if($(k)?.value?.trim())g.world.body[k]=$(k).value.trim();
- if(creating&&$('birth')?.value)g.born=Math.round((Date.parse($('birth').value)-Date.UTC(1990,0,1))/86400000)
-}
 function belongings(){
  let w=g.world;
- return heading(g.name,'Edad '+age()+' · '+Object.values(w.body).join(' · '))+profileForm()+
+ return heading(g.name,'Edad '+age()+' · '+Object.values(w.body).join(' · '))+
  row('Inventario','Elige un objeto para usarlo, venderlo o guardarlo. Para regalarlo, abre una conversación.')+
  w.bag.map((v,i)=>row(goods[v.type][0],v.where===-1?'Encima':v.where===-2?'Vehículo':g.assets[v.where]?.name||'Depósito',B('Usar','item '+i+' 0'),B('Vender · '+pv(goods[v.type][1]*.6),'item '+i+' 1'),B('Llevar encima','store '+i+' -1'),g.car?B('Vehículo','store '+i+' -2'):'',...g.assets.map((h,j)=>B(h.name+' #'+(j+1),'store '+i+' '+j)))).join('')+
  row('Tienda','Disponibilidad según la época.',...goods.map(([name,price],i)=>year()<(i===17?2011:i===15?1995:1990)?'':B(name+' · '+pv(price),'purchase '+i)))+
@@ -83,9 +76,9 @@ function historyPage(){
 }
 function propertyPage(h,i){
  let a=h.rooms||[],surface=h.floors*100-a.reduce((s,x)=>s+x.area,0);
- return '<details><summary>Interiores y administración · '+surface+' m² libres</summary><p>100 m² por planta. Una sala equipada mejora la actividad del negocio. El personal cuesta 5 PV por empleado y día.</p>'+
+ return '<details><summary>Interiores y administración · '+surface+' m² libres</summary><p>100 m² por planta. Las salas equipadas mejoran el negocio. Revisa salarios en Personal.</p>'+
  group(...rooms.map((r,j)=>B(r+' · 20 m² · 45 PV','room '+i+' '+j,false,surface<20)))+
  a.map((x,k)=>row(rooms[x.type]+' · Planta '+(1+Math.floor(k/5)),x.equipped?'Equipada':'Vacía',x.equipped?'':B('Equipar · 30 PV','fit '+i+' '+k))).join('')+
- row('Personal y proveedores',(h.staff||0)+' empleados · '+(h.supply||0)+' lotes. Consumo de un lote al día mientras esté abierto.',B('Contratar · 8 PV','staff '+i),B('Pedir 10 lotes · 20 PV','supply '+i),B('Crédito hipotecario · 50 %','mortgage '+i,false,!!h.mortgage))+'</details>'
+ row('Personal y proveedores',(h.staff||0)+' empleados · '+(h.supply||0)+' lotes. Consumo de un lote al día mientras esté abierto.',B('Entrevistar candidatos','tab 29'),B('Pedir 10 lotes · 20 PV','supply '+i),B('Crédito hipotecario · 50 %','mortgage '+i,false,!!h.mortgage))+'</details>'
 }
 

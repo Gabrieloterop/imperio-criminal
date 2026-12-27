@@ -8,14 +8,14 @@ function navigate(i){
 function dailyPanel(){
  let a=g.sim,n=vitals(),here=atVenue(),z=g.z,alert=n.map((v,i)=>v<23?needs[i]+' '+v+' %':'').filter(Boolean);
  if(g.health<40||g.sick>day())alert.push('Consulta médica disponible');
- let actions=[['Entrenar gratis','tab 17'],['Comprar y revender','tab 19'],['Bolsa de empleo','tab 2'],['Ver encargos','tab 7'],['Casino e hipódromo','tab 5'],['Descansar · 8 h','sleep']][z];
+ let actions=[['Entrenar gratis','tab 17'],['Comprar y revender','tab 19'],['Bolsa de empleo','tab 2'],['Ver encargos','tab 7'],['Casino e hipódromo','tab 5'],['Elegir alojamiento','tab 16']][z];
  return '<div class="tag">'+esc([g.world.weather,tech(),a.holiday].filter(Boolean).join(' · '))+'</div>'+
  heading(here?here[0]:zone(),here?zone()+' · '+hours(here):desc[z])+
  (alert.length?note(alert.join(' · '))+B('Atender necesidades','tab 16',true):'')+
- group(here?B('Abrir · '+tabNames[here[4]],'tab '+here[4],true):B(...actions,true),B('Comedor gratis · 1 h','soup',false,g.meal===day()),B('Ver mapa','tab 1'),B('Conocer gente','tab 3'),B('Explorar zona','tab 20'),z===0&&clock()>=360&&clock()<1360?B('Esperar el autobús · 10 min','stopBus'):'')+
- (encounterBox()||streetOffer())+
+ group(here?B('Abrir · '+tabNames[here[4]],'tab '+here[4],true):B(...actions,true),B('Comedor gratis',eligiblePlace('soup')?'enter '+(isOpen(3)?3:66):'soup',false,g.meal===day()),B('Ver mapa','tab 1'),B('Conocer gente','tab 3'),B('Explorar zona','tab 20'),z===0&&clock()>=360&&clock()<1360?B('Esperar el autobús · 10 min','stopBus'):'')+
+ (atVenue()?group(B('Salir al barrio','exitPlace'),B('Bienestar','tab 16')):'')+(encounterBox()||streetOffer())+
  (g.job<0?row('Primeros ingresos','El tablón ofrece trabajo de ayudante por 12 PV el turno.',B('Aceptar empleo · 30 min','apply 0',true),B('Otras vacantes','tab 2')):shift())+
- fold('Escuchar y explorar el barrio',roomScene())+fold('Personas cercanas',around())+fold('Escribir una acción',commandBox())
+ fold('Escuchar y explorar el barrio',roomScene())+fold('Personas cercanas',around())
 }
 function mailbox(){
  return heading('Recados','Llamadas, cartas y avisos de tu red.')+g.world.mail.map((m,i)=>row((g.people[m.id]?.name||'Aviso')+' · '+fmtDate(m.day),m.text,g.people[m.id]&&!g.people[m.id].departed&&age(g.people[m.id])>=18?B(m.read?'Retomar':'Responder','replyMail '+i):'',B('Archivar','dismiss '+i))).join('')
@@ -36,17 +36,17 @@ function recordPage(){
 }
 function settings(){
  let a=g.sim;
- return fold('Pantalla, avisos y dificultad',group(B('Texto −','font 0'),B('Texto +','font 1'),B('Pantalla completa','screen'),B(a.quiet?'Activar avisos':'Silenciar avisos menores','quiet'))+
+ return fold('Registro técnico',(g.plus.errors||[]).map(esc).join('<br>')||note('Sin errores registrados'))+fold('Pantalla, avisos y dificultad',group(B('Texto −','font 0'),B('Texto +','font 1'),B('Pantalla completa','screen'),B(a.quiet?'Activar avisos':'Silenciar avisos menores','quiet'))+
  '<div class="fields">'+['Economía','Relaciones','Crimen','Supervivencia'].map((s,i)=>selectBox('mode'+i,s,['Flexible','Normal','Exigente'],a.difficulty[i])).join('')+'</div>'+B('Guardar dificultad','difficulty',true),true)
 }
 function finder(){
  let s=norm(g.sim.query||'');
  return heading('Buscar en Vesper','Encuentra secciones, lugares, artículos o contactos.')+'<form id="lookup"><input id="search" maxlength="55" aria-label="Buscar" value="'+esc(s)+'"><button class="hot">Buscar</button></form>'+
- (!s?'':group(...tabNames.map((n,i)=>norm(n).includes(s)?B(n,'tab '+i):''),...goods.map(([n])=>norm(n).includes(s)?B(n,'tab 11'):''),...products.map(([n])=>norm(n).includes(s)?B(n,'tab 19'):''))+
+ (!s?'':group(...tabNames.map((n,i)=>norm(n).includes(s)?B(n,'tab '+i):''),...goods.map(([n])=>norm(n).includes(s)?B(n,'tab 11'):''),...products.map((p,i)=>norm(p[0]).includes(s)?B(p[0],'findGood '+i):''))+
  g.people.filter(p=>!p.departed&&(p.bond||p.met)&&age(p)>=18&&norm(p.name).includes(s)).map(contact).join('')+venueList(-1,s))
 }
 function staffJobs(){
- return jobs.map(([n,need,pay,h],i)=>row(n,pv(pay)+' · '+h+' h · Oficio '+need+' · '+skills[jobSkill[i]]+(i?' · '+jobOdds(i).pct+' %':' · Garantizado')+(i===4?' · Licencia obligatoria':''),B(g.job===i?'Puesto actual':'Postularme · 30 min','apply '+i,false,g.skill<need||g.job===i))).join('')
+ return group(...['Todos','Disponibles','Primer empleo','Profesionales'].map((s,i)=>B(s,'jobFilter '+i,(g.v2.jobFilter||0)===i?2:0)))+jobs.map(([n,need,pay,h],i)=>jobYear(i)>year()||g.v2.jobFilter===1&&need>g.skill||g.v2.jobFilter===2&&need>1||g.v2.jobFilter===3&&need<6?'':row(n,pv(pay*Math.sqrt(g.v2.prices))+' · '+h+' h · Oficio '+need+' · '+skills[jobSkill[i]]+(i?' · '+jobOdds(i).pct+' %':' · Garantizado')+(jobSkill[i]===9?' · Licencia obligatoria':''),B(g.job===i?'Puesto actual':'Postularme · 30 min','apply '+i,false,g.skill<need||g.job===i))).join('')
 }
 function jobOdds(i){return odds(jobSkill[i],65,Math.min(15,g.skill-jobs[i][1])+g.sim.sk[1]/10)}
 function screenAction(k,i){
@@ -67,16 +67,16 @@ function screenAction(k,i){
 }
 function dashboard(){
  if(g.world.chat&&!locked())return conversationView();
- let a=g.sim,m=sections.findIndex(s=>s.slice(2).includes(tab)),s=sections[m],l=locked(),chat=!!g.world.chat;
+ let a=g.sim,m=(tab===36&&trail.at(-1)===9?4:sections.findIndex(s=>s.slice(2).includes(tab))),s=sections[m],l=locked(),chat=!!g.world.chat;
  let nav=sections.map(([icon,label,n],i)=>'<button title="'+label+'" aria-label="'+label+'" data-act="tab '+n+'" class="'+(i===m?'sel':'')+'" '+(l?'disabled':'')+'><i>'+icon+'</i><span>'+label+'</span></button>').join('');
  return `<div class="desk ${collapsed?'compact':''}" style="--zoom:${Number(a.size)}">
  <header><h1>Imperio <em>Criminal</em></h1><div><small>${esc(cities[g.city])} · ${esc(fmtDate())}</small><br><strong>${time()} · ${esc(g.name)} · ${age()} años</strong></div>
- ${l?'':group(B('Buscar','tab 24'),B('Recados · '+g.world.mail.length,'tab 25'),B('Guardar / salir','tab 10'))}</header>
- <div class="bar">${[['Efectivo',pv(g.cash)],['Energía',g.energy+' %'],['Salud',Math.max(0,g.health)+' %'],['Nivel',level(a.xp)],['Policía',g.wanted+' / 60']].map(([n,v])=>'<div><small>'+n+'</small><b>'+esc(v)+'</b></div>').join('')}</div>
+ ${l?'':group(B('Buscar','tab 24'),B('Avisos · '+(g.world.mail.filter(x=>!x.read).length+actualAlerts().length),'tab 25'),B('Guardar / salir','tab 10'))}</header>
+ <div class="bar">${[['Efectivo',pv(g.cash)],['Banco',pv(g.world.vault)],['Energía',Math.round(g.energy)+' %'],['Salud',Math.max(0,g.health)+' %'],['Nivel',level(a.xp)],['Policía',g.wanted+' / 60']].map(([n,v])=>'<div><small>'+n+'</small><b>'+esc(v)+'</b></div>').join('')}</div>
  <div class="layout"><nav>${nav}${l?'':'<div class="deskOnly">'+B(collapsed?'»':'« Contraer','foldbar')+'</div>'}</nav>
  <section class="box"><div class="row"><div class="tag">${l?'Decisión pendiente':chat?'Conversación':esc(tabNames[tab])} · G${g.gen}</div>${!l&&!chat?group(tab!==0?B('← Volver','back'):'',tab!==0?B(a.fav.includes(tab)?'★ Fijado':'☆ Fijar','favorite'):''):''}</div>
- ${!l&&!chat&&s.length>3?'<div class="subnav">'+s.slice(2).map(i=>B(tabNames[i],'tab '+i,i===tab?2:0)).join('')+'</div>':''}
+ ${!l&&!chat&&tab!==38&&s.length>3?'<div class="subnav">'+s.slice(2).filter(i=>i!==38).map(i=>B(tabNames[i],'tab '+i,i===tab?2:0)).join('')+'</div>':''}
  ${page()}${saleDialog()}</section>
- <aside>${l?'Reloj detenido.':chat?'Conversación en curso.':'<div class="tag">Tiempo</div>'+group(B('+1 h','wait 60'),B('+1 día','wait 1440'),B('+7 días','wait 10080'),B('Agenda','tab 9'))+ (a.fav.length?'<div class="tag">Favoritos</div>'+group(...a.fav.map(i=>B(tabNames[i],'tab '+i))):'')}<div class="tag">Últimos sucesos</div>${journal(2)}${l||chat?'':group(B('Diario','tab 26'),B('Bienestar','tab 16'))}</aside></div>
+ <aside>${l?'Reloj detenido.':chat?'Conversación en curso.':([0,9,21].includes(tab)?'<div class="tag">Mi jornada</div>'+vitals().slice(0,4).map((n,i)=>'<small>'+needs[i]+' · '+n+' %</small><meter min="0" max="100" low="25" optimum="100" value="'+n+'"></meter>').join(''):'<div class="tag">Tiempo</div>'+group(B('+1 h','wait 60'),B('+1 día','wait 1440'),B('+7 días','wait 10080'),B('Agenda','tab 9'))) + (a.fav.length?'<div class="tag">Favoritos</div>'+group(...a.fav.map(i=>B(tabNames[i],'tab '+i))):'')}<div class="tag">Últimos sucesos</div>${journal(2)}${l||chat?'':group(B('Diario','tab 26'),B('Bienestar','tab 16'))}</aside></div>
  <footer><span id="storageStatus">${esc(storageLabel())}</span>${group(B('Exportar','export'),B('Portada','home'))}</footer></div>`
 }

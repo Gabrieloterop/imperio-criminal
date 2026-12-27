@@ -2,7 +2,7 @@
 const firsts="Adela Adrián Ana Andrés Ángeles Armando Arturo Beatriz Benito Bruno Camila Carlos Carmen Catalina César Clara Claudio Daniel Daniela Darío Diana Diego Dulce Eduardo Elena Elisa Emilio Esteban Eva Felipe Flor Francisco Gloria Graciela Gustavo Héctor Hugo Inés Isabel Iván Javier Jorge José Juan Laura Leonor Lola Lorenzo Lucía Manuel Mariela Mario Marta Mauricio Miguel Natalia Olga Óscar Pablo Paula Pedro Pilar Rafael Ramón Raúl Ricardo Rosa Silvia Sofía Teresa Tomás Víctor Virginia".split(' ');
 const lasts="Acosta Aguilar Alonso Álvarez Arias Blanco Bravo Cabral Campos Cárdenas Castaño Castro Cortés Costa Cruz Díaz Duarte Espinoza Estrada Fernández Flores Franco Fuentes García Gil Gómez Guerrero Herrera Jiménez Leal López Lozano Luna Maldonado Marín Márquez Molina Mora Nieto Núñez Ortiz Paredes Peña Pérez Pinto Ramírez Reyes Rivas Rojas Romero Rosas Ruiz Salgado Santana Soto Suárez Torres Uribe Vargas Vega Vergara Vidal Zamora".split(' ');
 const year=()=>new Date(Date.UTC(1990,0,day()+1)).getUTCFullYear(), clip=(v)=>Math.max(0,Math.min(100,v)), put=(arr,x,max=80)=>{arr.unshift(x);if(arr.length>max)arr.pop()}, norm=t=>t.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase(),choice=(arr,n)=>arr[Math.abs(n)%arr.length], who=p=>p.name.split(' ')[0];
-const tech=()=>year()<1995?'Cabinas, cartas y fax':year()<2002?'Buscapersonas y cibercafés':year()<2011?'Celulares y correo electrónico':'Teléfonos inteligentes y red digital';
+const tech=()=>year()<1995?'Cabinas, cartas y fax':year()<2000?'Buscapersonas y cibercafés':year()<2005?'Internet y correo electrónico':year()<2010?'Celulares y comercio digital':year()<2020?'Teléfonos inteligentes':year()<2030?'Plataformas digitales':'Red cívica de Vesper';
 const accents=['de habla pausada','de voz ronca','de risa contagiosa','de mirada curiosa','de pocas palabras','de voz serena'];
 const jobPlaces=[1,4,1,3,3,4,2,1,2,3,0,2,2];
 function person(p){
@@ -38,7 +38,7 @@ function initWorld(){
 function background(c,num){
  let n=c*497+num,cohort=Math.max(0,Math.floor((day()+((n*197)%16790))/22645)),u=n+cohort*3083;
  if(g.world.agents[n]!=null)return g.people[g.world.agents[n]];
- return {id:g.people.length,uid:n,city:c,name:choice(firsts,u*31)+' '+choice(lasts,u*19)+' '+choice(lasts,u*13+7),born:cohort*22645-6700-((n*197)%16790),trait:choice(traits,u*7),goal:choice(goals,Math.floor(u/5)),like:choice(likes,u*11),job:jobs[(u*23)%jobs.length][0],bond:0,love:0,crew:false,weapon:0,cash:8+(u*67)%130,last:-1,memo:'',home:choice(['pensión','casa familiar','apartamento'],n)}
+ return {id:g.people.length,uid:n,city:c,name:choice(firsts,u*31)+' '+choice(lasts,u*19)+' '+choice(lasts,u*13+7),born:cohort*22645-6700-((n*197)%16790),trait:choice(traits,u*7),goal:choice(goals,Math.floor(u/5)),like:choice(likes,u*11),job:jobs[(u*23)%(jobs.length-4)][0],bond:0,love:0,crew:false,weapon:0,cash:8+(u*67)%130,last:-1,memo:'',home:choice(['pensión','casa familiar','apartamento'],n)}
 }
 function promote(uid){
  let p=background(Math.floor(uid/497),uid%497);
@@ -49,10 +49,12 @@ function here(p){
  let h=Math.floor(clock()/60),id=p.uid??p.id;
  if(p.task||p.departed||p.city!==g.city)return -1;
  if(h<6||h>=23)return -1;
- if(p.crew&&h>=9&&h<17)return 3;
+ if(p.unit?.until>day())return -1;
+ if(p.unit&&shift21(p,day()+1)&&(h-p.unit.start+24)%24<p.unit.hours)return p.crew&&p.order!==5?3:p.employee?.site>=0?venues[g.assets[p.employee.site]?.site]?.[1]??1:p.unit.zone;
  if(p.appointment===day()&&h>=17&&h<20)return 4;
  if(h<9)return id%4?0:1;
  if(h===18&&p.habit!=null)return [0,1,4,5][p.habit];
+
  if(h<17&&day()%7!==6)return jobPlaces[jobs.findIndex(j=>j[0]===p.job)]??2;
  if(h>=21)return 5;
  return (id+Math.floor(h/3)+day())%6;
@@ -102,10 +104,10 @@ function lives(d,notes){
   if(p.departed)continue;
   person(p);
   personalStories(p,d);
-  if(w.club&&p.id===0&&d%3===0&&!w.jobTip)w.jobTip={job:d%jobs.length};if(p.promise&&p.promise<d){remember(p,'Una promesa de ayuda quedó sin cumplir.');bond(p,-8,{rencor:12});message(p,'Te esperé. Me habría servido que al menos me avisaras.');p.promise=0}
+  if(w.club&&p.id===0&&d%3===0&&!w.jobTip)w.jobTip={job:jobs[d%jobs.length][1]<=g.skill&&jobYear(d%jobs.length)<=year()&&jobSkill[d%jobs.length]!==9?d%jobs.length:0};if(p.promise&&p.promise<d){remember(p,'Una promesa de ayuda quedó sin cumplir.');bond(p,-8,{rencor:12});message(p,'Te esperé. Me habría servido que al menos me avisaras.');p.promise=0}
   if(p.appointment&&p.appointment<d){p.appointment=0;p.missed=true;bond(p,-4,{rencor:5});message(p,'Ayer no llegaste al club. ¿Pasó algo?')}
   if(p.planDay&&d>=p.planDay){let s=p.backed?'Encontré cómo compatibilizar el horario. Ya pude avanzar con mi plan de '+p.goal+'.':'Los tiempos se me complicaron. Voy a volver a intentar lo de '+p.goal+'.';remember(p,s);p.resultTalk=s;message(p,s,'goal');p.planDay=0;if(p.backed){p.salary+=2;p.achieved=p.goal;p.goal=choice(goals,p.id+d)}p.backed=false}
-  if(p.kin&&age(p)===18&&p.job==='Estudiante'){p.job=pick(jobs)[0];message(p,'Conseguí un puesto de '+p.job+'. Quería que lo supieras.')}
+  if(p.kin&&age(p)===18&&p.job==='Estudiante'){p.job=pick(jobs.filter((j,i)=>jobYear(i)<=year()&&j[1]<=2+(p.education||0)/5))[0];p.salary=jobs.find(j=>j[0]===p.job)[2];message(p,'Conseguí un puesto de '+p.job+'. Quería que lo supieras.')}
   if(p.kin||p.crew||p.task||age(p)<18)continue;
   if(d%7===p.id%7){p.mood=pick(['con prisa','de buen humor','en calma','con preocupación','pensativo']);if(p.debt>0&&p.cash>6){p.cash-=5;p.debt-=Math.min(5,p.debt)}}
  }
@@ -117,8 +119,8 @@ function lives(d,notes){
  if(d%2===0&&eligible.length){
   let p=pick(eligible),other=eligible.find(x=>x.city===p.city&&x.id!==p.id&&!x.partner&&!x.love&&x.partner!==0);
   let roll=rnd(),s='';
-  if(roll<.17&&!p.crew&&!p.love){p.job=pick(jobs)[0];p.salary=jobs.find(j=>j[0]===p.job)[2];s='aceptó un puesto de '+p.job}
-  else if(roll<.30&&!p.appointment&&p.love===0&&!p.crew&&p.partner==null){p.city=(p.city+1)%6;p.home='apartamento';s='se mudó a '+cities[p.city]}
+  if(roll<.17&&!p.employee&&!p.candidate&&!p.crew&&!p.love){p.job=pick(jobs.filter((_,i)=>jobYear(i)<=year()))[0];p.salary=jobs.find(j=>j[0]===p.job)[2];s='aceptó un puesto de '+p.job}
+  else if(roll<.30&&!p.employee&&!p.candidate&&!p.appointment&&p.love===0&&!p.crew&&p.partner==null){p.city=(p.city+1)%6;p.home='apartamento';s='se mudó a '+cities[p.city]}
   else if(roll<.48&&other&&!p.love&&p.partner==null){p.partner=other.id;other.partner=p.id;s='comenzó una relación con '+other.name;remember(other,'Está en pareja con '+p.name)}
   else if(roll<.56&&p.partner!=null){let b=g.people[p.partner];s='se separó de '+b.name;b.partner=null;p.partner=null}
   else if(roll<.70&&p.partner!=null){let b=g.people[p.partner];p.kids=(p.kids||0)+1;b.kids=(b.kids||0)+1;s='celebra la llegada de un bebé con '+b.name}

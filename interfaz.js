@@ -1,12 +1,12 @@
 function contact(p){
  person(p);let a=p.id,near=present(p),b=p.bond,known=b||p.met,can=near&&!p.kin&&p.partner==null&&!p.task;
  return row(known?p.name+' · '+age(p)+' años':'Desconocido · '+p.job,
- known?p.job+' · '+cities[p.city]+' · '+stageName(p)+' · '+p.trait+' · '+peopleStatus(p)+' · '+(p.memo||'Aún tienen mucho de qué hablar.'):'Coinciden en '+zone()+'.',
+ known?p.sex+' · '+p.job+' · '+cities[p.city]+' · '+stageName(p)+' · '+p.trait+' · '+peopleStatus(p)+' · '+(p.memo||'Aún tienen mucho de qué hablar.'):'Coinciden en '+zone()+'.',
  p.bday===day()?B('Celebrar · 3 PV','celebrate '+a):'',B(near?'Conversar':p.task?'De misión':'Llamar','talk '+a,true,!!p.task),
  can&&b>=32&&p.rel.atraccion>=6&&p.love<2&&!mate()?B('Cita · 6 PV','date '+a):'',
  can&&p.love===2&&b>=75?B('Matrimonio · 45 PV','marry '+a):'',
- near&&b>=45&&!p.crew&&!p.kin?B('Reclutar · 12 PV','hire '+a):'')+
- (known?'<details><summary>Recuerdos y vínculo</summary><p class="sub">'+esc([p.style,'Le interesa '+p.like,'Quiere '+p.goal,'Valora '+p.ethics,'No soporta '+p.dislike,p.partner!=null?'Pareja de '+g.people[p.partner].name:'',p.kids?'Hijos '+p.kids:''].filter(Boolean).join(' · '))+'</p>'+
+ near&&!p.crew&&!p.employee&&!p.kin&&age(p)>=18?B('Entrevista laboral','screenJob '+a):'',near&&canJoin(p)?B('Reclutar · 12 PV','hire '+a):'')+
+ (known?'<details><summary>Recuerdos y vínculo</summary><p class="sub">'+esc([p.style,'Salud '+(p.health??100),'Dependencia '+(p.addiction??0),p.home,'Le interesa '+p.like,'Quiere '+p.goal,'Valora '+p.ethics,'No soporta '+p.dislike,p.partner!=null?'Pareja de '+g.people[p.partner].name:'',p.kids?'Hijos '+p.kids:''].filter(Boolean).join(' · '))+'</p>'+
  (p.promise?note('Promesa pendiente hasta '+fmtDate(p.promise)):'')+(p.appointment?note('En el club a las 17:00 · '+fmtDate(p.appointment)):'')+
  '<p class="sub">Confianza '+b+' · '+esc(Object.entries(p.rel).map(([k,v])=>k+' '+v).join(' · '))+'</p>'+p.mem.slice(0,6).map(m=>'<p>'+esc(fmtDate(m.day)+' · '+m.detail)+'</p>').join('')+p.turns.slice(0,4).map(m=>'<p class="sub">'+esc(m.u+' — '+m.line)+'</p>').join('')+'</details>':'')
 }
@@ -25,8 +25,8 @@ function digest(){
  let w=g.world;
  return '<label>Buscar en el diario<input id="findnews" maxlength="50" value="'+esc(w.newsfilter||'')+'"></label>'+B('Buscar','breaknews')+(w.newsfilter?group(...g.news.map((n,i)=>norm(n.notes.join(' ')).includes(norm(w.newsfilter))?B(fmtDate(n.d),'issue '+i):'').filter(Boolean).slice(0,30)):'')
 }
-let slot=1,db=false,queue=Promise.resolve(),refs={},serverMode=location.protocol==='http:'&&location.hostname==='127.0.0.1';
-const bucket=()=> 'vesper.mundovivo.'+slot;
+let slot=1,db=false,queue=Promise.resolve(),refs={},serverMode=location.protocol==='http:'&&location.hostname==='127.0.0.1'&&location.port==='18992';
+const bucket=()=> 'vesper.legado2.'+slot;
 function load(){return stateFor(slot)}
 function save(){
  if(!g)return;
@@ -54,7 +54,7 @@ function safeState(s){
 }
 function slots(){
  return group(...[1,2,3].map(i=>B('Partida '+i,'slot '+i,slot===i?2:0)))+
- (refs[slot]?B('Recuperar desde SQLite','sql'):'')+' '+(serverMode?B('Copia anterior de SQLite','restore'):'')+' '+(ramSlots[slot]||storageDB?B('Copia anterior local','localPrevious'):'')
+ (refs[slot]?B('Recuperar desde SQLite','sql'):'')+' '+(serverMode?B('Copia anterior de SQLite','restore'):'')+' '+(ramSlots[slot]?.previous?fold('Respaldos locales',group(...(ramSlots[slot].history||[ramSlots[slot].previous]).map((raw,i)=>{try{let x=JSON.parse(raw);return B('Copia '+(i+1)+' · '+x.name+' · Día '+(1+Math.floor(x.t/DAY))+' '+hourStr(x.t),'localPrevious '+i)}catch{return ''}}))):'')
 }
 async function previous(){
  let r=await fetch('/previous/'+slot);if(!r.ok){say('Sin respaldos disponibles.');return}
@@ -62,10 +62,11 @@ async function previous(){
  if(confirm('¿Cargar la copia anterior del espacio '+slot+'?')){safeState(JSON.parse(s));save()}
 }
 function run(c,txt=''){
+ if(progress21){if(c==='cancel21')progress21.stop=true;return}if(c==='long21'){longRun21();return}
  if(!storageReady)return;
  if(c==='installApp'){installApp().catch(()=>say('Abre el menú de Chrome para instalar.'));return}
  if(c==='persistApp'){requestPersistence();return}
- if(c==='localPrevious'){localPrevious().catch(()=>say('No se pudo restaurar.'));return}
+ if(c.startsWith('localPrevious')){localPrevious(Number(c.split(' ')[1]||0)).catch(()=>say('No se pudo restaurar.'));return}
  if(c.startsWith('mapzoom ')){atlasControl(+c.split(' ')[1]);return}
  if(c==='export'){exported();return}
  if(c==='import'){$('importer').click();return}
@@ -80,11 +81,14 @@ function run(c,txt=''){
  if(c!=='load'&&load()&&!confirm('¿Reemplazar el progreso de este espacio? Elige otro espacio para conservarlo.'))return;
  let s=c==='load'?load():JSON.parse(refs[slot]);safeState(s)
  }else{
- if(['duel','wait 525600','split'].includes(c.split(' ')[0])||c==='wait 525600'||c.startsWith('heir ')){if(!confirm('La decisión puede tener consecuencias permanentes. ¿Continuar?'))return}
- if(g.world.chat&&!['bye','answer','say'].includes(c.split(' ')[0]))g.world.chat=null;
+ if(['duel','split'].includes(c.split(' ')[0])||c==='wait 525600'||c.startsWith('heir ')){if(!confirm('La decisión puede tener consecuencias permanentes. ¿Continuar?'))return}
+ if(g.world.chat&&!['bye','answer'].includes(c.split(' ')[0]))g.world.chat=null;
  let lastName=g.name;
  delete g.sim.previewIndex;
- act(c,txt);
+ const beforeTime=g.t,taskWas=g.v2.running;
+ purpose21=actionText21(c);act(c,txt);purpose21="";sync21();
+ if(taskWas&&g.v2.running===taskWas&&g.t!==beforeTime&&!/^(wait|nextEvent|untilNext|follow|choice)\b/.test(c)){g.v2.running=null;log('Interrumpiste la actividad programada.')}
+ if(g.t!==beforeTime&&!/^(wait|nextEvent|untilNext|follow|choice)\b/.test(c))g.v2.resume=0;
  let [command,,mode]=c.split(' ');
  crossPaths(command,+mode);
  if(locked())g.world.chat=null;
@@ -95,13 +99,14 @@ function run(c,txt=''){
  }
  if(!g.news[idx])idx=0;
  render();
- if(prev===tab&&!locked()&&!was&&!g.world.chat&&!/^(tab|lot|enter|resell|filter|warehouse|discard|dispatch|fulfil|bye|load|sql)/.test(c)){
+ if(prev===tab&&!locked()&&!was&&!g.world.chat&&!/^(tab|period21|area21|worker21|give21|move21|personal21|lot|enter|resell|filter|warehouse|discard|dispatch|fulfil|bye|load|sql)/.test(c)){
    Array.from(document.querySelectorAll?.('section.box details')||[]).forEach((e,i)=>{if(opened[i]!=null)e.open=opened[i]})
  }
  if(!/^(tab|scale|pin|issue) /.test(c)){save();if(!saveOK)render()}
+ if(prev!==tab){clearTimeout(timer);$('msg').textContent=''}
  if(prev!==tab||locked()||was||!old||g.world.chat||c==='bye'||c.startsWith('lot '))window.scrollTo(0,0);
  else if(!g.sim.quiet&&tab!==0&&g.log[0][1]!==JSON.parse(old).log[0][1])say(g.log[0][1]);
- }catch(err){g=old?JSON.parse(old):null;tab=prev;idx=prevIdx;render();say(err.message)}
+ }catch(err){purpose21="";g=old?JSON.parse(old):null;tab=prev;idx=prevIdx;if(g?.plus&&err.name!=='Error')put(g.plus.errors??=[],fmtDate()+' · '+c.split(' ')[0]+' · '+err.message,15);render();say(err.message)}
 }
 document.addEventListener('click',ev=>{let el=ev.target.closest('[data-act]');if(el&&!el.disabled)run(el.dataset.act)});
 document.addEventListener('keydown',e=>{if(e.target.matches('g[data-act]')&&['Enter',' '].includes(e.key)){e.preventDefault();run(e.target.dataset.act)}})

@@ -46,7 +46,7 @@ function extraLife(k,i,j){
  case 'share':p.shared=day();bond(p,3,{amor:5});remember(p,'Pasearon por el barrio.');spend(60,2,'Paseo juntos.');break;
  case 'domino':{let win=rnd()<(w.athletic>=3?.65:.45);w.fun+=2;g.rep+=win?1:0;spend(40,2,win?'Ganas la partida de dominó. Te invitan a otra mesa.':'Te dejaron una ficha doble. La mesa pide revancha.');break}
  case 'askjob':w.ownerVisit={shop:g.city*6+g.z,date:day()+1,job:[0,1,2,3,5,8][g.z]};spend(15,0,q.owner+' promete dejarte un recado mañana.');break;
- case 'localjob':g.job=w.jobTip.job;w.jobTip=null;spend(30,0,'Te contratan por recomendación en '+jobs[g.job][0]+'.');break;
+ case 'localjob':check(jobYear(w.jobTip.job)<=year()&&(jobSkill[w.jobTip.job]!==9||g.sim.license),'Revisa la época y tu licencia.');g.v2.jobCity=g.city;g.v2.career=g.v2.raise=0;g.job=w.jobTip.job;w.jobTip=null;spend(30,0,'Te contratan por recomendación en '+jobs[g.job][0]+'.');break;
  case 'readpaper':spend(10,0,'Lees los titulares en el quiosco.');idx=0;tab=8;break;
  case 'newspaper':pay(2);w.club={until:day()+7};spend(10,0,'Suscripción semanal. Un repartidor te deja el diario y las ofertas de empleo.');break;
  case 'abroad':{

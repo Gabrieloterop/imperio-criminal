@@ -1,7 +1,7 @@
 'use strict';
 const PREFIX='imperio-vesper-'+encodeURIComponent(self.registration.scope)+'-';
-const CACHE=PREFIX+'8d669c3aaf3a4c41';
-const ASSETS=["index.html", "Imperio_Criminal.html", "manifest.webmanifest", "icon-192.png", "icon-512.png", "icon-maskable.png", "vesper.css", "mundo.js", "escenas.js", "vinculos.js", "dialogos.js", "mapa.js", "ciudad.js", "acciones.js", "almacen.js", "pwa.js", "mapa_tactil.js", "interfaz.js", "cronicas.js", "progreso.js", "comercio.js", "barrios.js", "panel.js", "encuentros.js", "motor.js"];
+const CACHE=PREFIX+'fc9a2c6c76fc59ee';
+const ASSETS=["index.html", "Imperio_Criminal.html", "manifest.webmanifest", "icon-192.png", "icon-512.png", "icon-maskable.png", "vesper.css", "legado.css", "mundo.js", "escenas.js", "vinculos.js", "dialogos.js", "mapa.js", "ciudad.js", "acciones.js", "almacen.js", "pwa.js", "mapa_tactil.js", "interfaz.js", "cronicas.js", "progreso.js", "comercio.js", "barrios.js", "panel.js", "encuentros.js", "catalogo.js", "agenda.js", "empresas.js", "sociedad.js", "historias.js", "vida.js", "ocio.js", "integracion.js", "equipo.js", "balance.js", "proyectos.js", "motor.js"];
 const root=new URL(self.registration.scope);
 const paths=new Set(ASSETS.map(p=>new URL(p,root).href));
 self.addEventListener('install',e=>e.waitUntil((async()=>{
