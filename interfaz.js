@@ -31,11 +31,12 @@ function load(){return stateFor(slot)}
 function save(){
  if(!g)return;
  const text=JSON.stringify(g),s=slot;
- persistState(s,text);
+ if(persistState(s,text)==='conflicto')return;
  if(serverMode){
-  refs[s]=text;
+  const pending=saveSerial;
   if(typeof navigator!=='undefined'&&navigator.onLine===false)return;
   queue=queue.then(async()=>{
+   if(await pending===false||blockedSlots3.has(s))return;refs[s]=text;
    try{let r=await fetch('/save',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({slot:s,state:text}),signal:typeof AbortSignal!=='undefined'&&AbortSignal.timeout?AbortSignal.timeout(5000):undefined});if(!r.ok)throw Error();db=true}
    catch{db=false;refreshStorageLabel()}
   })
@@ -75,6 +76,9 @@ function run(c,txt=''){
  if(c==='home'){speed3=0;if(!saveOK&&!confirm('El último guardado local aún no está confirmado. ¿Volver a la portada?'))return;g=null;render();return}
  if(c.startsWith('slot ')){slot=+c.split(' ')[1];render();return}
  if(c==='restore'){previous().catch(()=>say('No se encontró una copia válida.'));return}
+ if(ready3&&!classic3&&g&&!locked()&&!g.world.chat&&/^tab [0-9]+$/.test(c)){
+  let n=Number(c.split(' ')[1]);if(tabNames[n]){if(n===36)g.plus.focus=-1;navigate(n);render();return}
+ }
  let opened=Array.from(document.querySelectorAll?.('section.box details')||[],e=>e.open);
  let old=g?JSON.stringify(g):null,prev=tab,prevIdx=idx,was=g&&locked();
  try{
@@ -109,10 +113,10 @@ function run(c,txt=''){
  }
  if(!g.news[idx])idx=0;
  render();
- if(prev===tab&&!locked()&&!was&&!g.world.chat&&!/^(tab|period21|area21|worker21|give21|move21|personal21|lot|enter|resell|filter|warehouse|discard|dispatch|fulfil|bye|load|sql)/.test(c)){
+ if((!ready3||classic3)&&prev===tab&&!locked()&&!was&&!g.world.chat&&!/^(tab|period21|area21|worker21|give21|move21|personal21|lot|enter|resell|filter|warehouse|discard|dispatch|fulfil|bye|load|sql)/.test(c)){
    Array.from(document.querySelectorAll?.('section.box details')||[]).forEach((e,i)=>{if(opened[i]!=null)e.open=opened[i]})
  }
- if(!/^(tab|scale|pin|issue) /.test(c)){save();if(!saveOK)render()}
+ if(!/^(tab|scale|pin|issue) /.test(c)){save();if(!saveOK&&!storageDB)render()}
  if(prev!==tab){clearTimeout(timer);$('msg').textContent=''}
  if(prev!==tab||locked()||was||!old||g.world.chat||c==='bye'||c.startsWith('lot '))window.scrollTo(0,0);
  else if(!g.sim.quiet&&tab!==0&&g.log[0][1]!==JSON.parse(old).log[0][1])say(g.log[0][1]);

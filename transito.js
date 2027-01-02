@@ -3,10 +3,11 @@
 function valid3(s){
  check(!('schema' in s)||s.schema===3,'Versión de guardado no compatible.');
  for(let l of s.sim?.lots||[])check(Number.isFinite(l.cost)&&l.cost>=0&&Number.isFinite(l.quality),'Lote dañado. Revisa coste y calidad.');
+ if(s.order3)check(stocks[s.order3.i]&&[0,1].includes(s.order3.buy)&&Number.isSafeInteger(s.order3.at),'Orden de bolsa dañada.');
  const r=s.route3;
  if(r)check(cities[r.city]&&districts[r.z]&&Number.isInteger(r.left)&&r.left>0&&r.left<=r.total&&Number.isSafeInteger(r.total)&&r.total<=1440&&(r.site===-1||venues[r.site]?.[1]===r.z)&&typeof r.name==='string','Ruta incompleta.');
  if(s.v2?.running)check(Number.isSafeInteger(s.v2.running.left)&&s.v2.running.left>0&&acts[s.v2.running.k],'Actividad dañada.');
- for(let n of [s.node3,r?.node])if(n)check(n.length===2&&n.every(x=>Number.isInteger(x)&&Math.abs(x)<=20),'Ubicación incorrecta.');
+ for(let n of [s.node3,r?.node,r?.origin])if(n)check(Array.isArray(n)&&n.length===2&&n.every(x=>Number.isInteger(x)&&x>=0)&&n[0]<=60&&n[1]<=32&&(!(n[0]%4)||!(n[1]%4)),'Ubicación incorrecta.');
 }
 function startRoute3(z,site,total,name,mode='pie',city=g.city,node=null,instant=false){
  check(!g.route3&&!g.v2.running&&!locked()&&!inJail(),'Termina la actividad actual.');

@@ -51,3 +51,13 @@
 @media(max-height:500px){.head3{left:4px}.time3{top:8px;right:4px;left:auto}.time3 small{display:none}.hud3 button{font-size:12px;padding:5px}.tools3{flex-direction:row;top:72px}.now3{bottom:8px;left:5px}.dock3{left:auto;right:4px;bottom:8px}}
 .combate3{display:flex;gap:5px;margin:14px 0}.combate3 span{flex:1;display:grid;place-items:center;background:#dbcdb3;border-radius:8px;color:#152b2a;height:48px;font-weight:bold}.combate3 .self{background:#25695c;color:white}.combate3 .enemy{background:#9a3a27;color:white}
 .pocket3{margin:4px 0!important}.pocket3 summary{margin:0;padding:8px}
+.hud3.blocking{pointer-events:none}.hud3.blocking>div{pointer-events:none;opacity:.4}
+.hud3.blocking .now3,.hud3.blocking .dock3,.hud3.blocking .tools3{display:none}
+.map3 #sheet3{font-size:calc(16px * var(--escala,1))}
+.map3 #sheet3 .entry p,.map3 #sheet3 .sub,.map3 #sheet3 p,.map3 #sheet3 button{font-size:calc(14px * var(--escala,1))}
+.map3 #main>section:not(#sheet3){position:relative;z-index:5;margin:15vh auto;width:min(92%,500px)}
+.map3 .top3{gap:10px}
+.map3 #sheet3 .conversation{margin-top:14px}
+.map3 #sheet3 .lines{max-height:30dvh}
+@media (max-width:560px){.map3 #sheet3:has(.conversation){max-height:94dvh}.map3 .conversation h2{font-size:25px}}
+@media (prefers-reduced-motion:reduce){button{transition:none}}

@@ -55,6 +55,8 @@ function citizen(){
 function bank(){
  let w=g.world;
  return heading('Banco y bolsa','Efectivo '+pv(g.cash)+' · Cuenta '+pv(w.vault)+' · Crédito pendiente '+pv(w.loan))+
+ note(isOpen(14)?'Bolsa abierta hasta las 16:00.':'Bolsa cerrada. Deja una orden pendiente y confirma el precio entre 09:00 y 16:00.')+
+ (g.order3?row('Orden pendiente · '+stocks[g.order3.i],(g.order3.buy?'Compra':'Venta')+' · '+pv(w.quote[g.order3.i]),isOpen(14)?B('Confirmar al precio actual','trade '+g.order3.i+' '+g.order3.buy,true):B('Esperar apertura','opening 14'),B('Cancelar','cancelTrade3')):'')+
  row('Ventanilla','Interés semanal ficticio de 1 % sobre la deuda. Límite de 500 PV.',B('Depositar 20','bank 0'),B('Retirar hasta 20','bank 1'),B('Pedir 100','bank 2'),B('Amortizar hasta 50','bank 3'))+
  stocks.map((v,i)=>row(v,pv(w.quote[i])+' por título · Tienes '+w.invest[i]+' · Dividendos cada 30 días.',B('Comprar','trade '+i+' 1'),B('Vender','trade '+i+' 0',false,!w.invest[i]))).join('')+
  row('Movimientos bancarios',w.ledger.slice(0,8).join('  •  ')||'No hay operaciones.')

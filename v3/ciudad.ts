@@ -27,8 +27,13 @@ class Vesper extends Phaser.Scene {
  private fingers=new Map<number,Point>()
  private follow=true
  private dragged=false
+ private lastTitle=0
  private active=''
  private priorZone=-1
+ private stepTime=0
+ private minute=-1
+ private stepStart=0
+ private stepEnd=0
  private redraw=true
  create(){
   this.sheet=this.textures.createCanvas('calles',this.scale.width,this.scale.height)!
@@ -92,19 +97,28 @@ class Vesper extends Phaser.Scene {
   return cv
  }
  update(t:number){
-  if(!this.redraw&&t-this.last<([68,39,28][this.frame?.quality??1]))return
+  if(document.body.classList.contains("classic3"))return
+  if(!this.redraw&&t-this.last<([30,25,15][this.frame?.quality??1]))return
   this.redraw=false;this.last=t
   const f=this.frame=api.frame(),r=f.trip
+  if(f.front&&this.priorZone!==-1&&t-this.lastTitle<100)return
+  this.lastTitle=t
   if(this.active!==f.places.map(l=>l.id+Number(l.open)*100+Number(l.own)*200).join(',')){
    this.team=blocks(f.places);this.active=f.places.map(l=>l.id+Number(l.open)*100+Number(l.own)*200).join(',')
   }
   const dest=entrance(this.team,f.zone,r?r.from:f.site,r?r.origin:f.node)
   if(r){
    const key=JSON.stringify([dest,r.z,r.site,r.node])
-   if(this.location!==key){this.route=path(dest,entrance(this.team,r.z,r.site,r.node));this.location=key}
-   this.target=along(this.route,1-r.left/r.total)
+   if(this.location!==key){this.route=path(dest,entrance(this.team,r.z,r.site,r.node));this.location=key;this.minute=-1}
+   const progress=1-r.left/r.total
+   if(f.time!==this.minute){
+    this.stepStart=this.minute<0?progress:this.stepEnd;this.stepTime=t;this.minute=f.time;this.stepEnd=progress
+   }
+   const tween=f.speed?Math.min(1,(t-this.stepTime)/600):1
+   this.target=along(this.route,this.stepStart+(this.stepEnd-this.stepStart)*tween)
   }else{this.target=dest;this.route=[];this.location=''}
   const a=iso(this.target)
+  this.game.canvas.dataset.zoom=String(this.z)
   if(this.priorZone!==f.zone){this.follow=true;this.priorZone=f.zone}
   if(this.follow)this.pan=[a[0],a[1]-(f.front?74:14)/this.z]
   const c=this.sheet.context,w=c.canvas.width,h=c.canvas.height,z=this.z
@@ -121,9 +135,15 @@ class Vesper extends Phaser.Scene {
   const hour=f.time%1440/60,night=hour<6||hour>=19
   for(const l of seen){
    const [x,y]=iso([l.x,l.y]),sel=l.i===f.selected
-   if(sel||l.own||f.layer===2){
+   if(sel||l.own||[2,4,5,6].includes(f.layer)){
     const col=sel?'#ffdf77':l.own?'#a8ffc9':f.metrics[l.z]>50?'#8ed29a':'#e8907c'
     line(c,col,sel?5:3,[x,y+10],[x+124,y+72],[x,y+134],[x-124,y+72],[x,y+10])
+   }
+   if(l.z===3&&l.y===28){
+    const u=x-130,v=y+89
+    line(c,'#9a7048',19,[u,v],[u-76,v+38]);line(c,'#d49e63',14,[u,v],[u-76,v+38])
+    poly(c,'#f7e0bd',[u-73,v+7],[u-16,v-17],[u-24,v-3],[u-69,v+18])
+    oval(c,u-49,v+1,10,5,'#ca5c36')
    }
    layers.push({d:y+94,draw:()=>{
     c.globalAlpha=![0,43,5].includes(l.i)&&y>a[1]-28&&y<a[1]+76&&Math.abs(x-a[0])<83?.49:1
@@ -134,9 +154,9 @@ class Vesper extends Phaser.Scene {
     }
     if(night){const glow=c.createRadialGradient(x-77,y+48,1,x-77,y+48,36);glow.addColorStop(0,'#fff499');glow.addColorStop(1,'#ffae2200');c.fillStyle=glow;c.fillRect(x-113,y+12,72,72)}
    }})
-   if(!f.front&&l.i>=0&&(sel||l.own||z>.74&&(!f.layer?[0,3,6,7,15,18,22,29,36].includes(l.i):f.layer===1&&l.open||f.layer===2&&l.i===this.team[l.z*20].i))){
+   if(!f.front&&l.i>=0&&(sel||l.own||z>.74&&(!f.layer?[0,3,6,7,15,18,22,29,36].includes(l.i):f.layer===1&&l.open||[2,4,5,6].includes(f.layer)&&l.i===this.team[l.z*20].i))){
     const [sx,sy]=screen(x,y+(l.i===0?38:-6))
-    overlays.push(()=>{const wide=label(c,sx,sy,f.layer===2?'Prosperidad '+f.metrics[l.z]+'%':(l.own?'◆ ':'')+l.name,sel,l.open?'#173437ef':'#564a44');hit(sx,sy,wide,34,'site',l.i)})
+    overlays.push(()=>{const wide=label(c,sx,sy,[2,4,5,6].includes(f.layer)?['','','Prosperidad ','','Policía ','Salud ','Comercio '][f.layer]+f.metrics[l.z]+'%':(l.own?'◆ ':'')+l.name,sel,l.open?'#173437ef':'#564a44');hit(sx,sy,wide,34,'site',l.i)})
    }
   }
   for(const region of new Set(f.alerts)){
@@ -151,7 +171,7 @@ class Vesper extends Phaser.Scene {
   }
   // Peatones ambientales. La densidad cambia sin tocar el generador del mundo.
   for(const l of seen){
-   if(l.i<0||night||l.i%3>f.quality)continue
+   if(l.i<0||night||l.i%3>f.quality||z<.6)continue
    const n=(Math.sin(t*.00039+l.i*3)*1.62)
    const [u,v]=iso([l.x+2+n,l.y+3.68])
    layers.push({d:v,draw:()=>person(c,u,v,l.i+7,t,true)})
@@ -160,14 +180,14 @@ class Vesper extends Phaser.Scene {
    const p=f.people[j],b=this.team[f.zone*20+(j<4?j:j+1)]
    const step=((p.id+f.time/18)%2),offset=step<1?step:2-step
    const [x,y]=iso([b.door[0]+(j===0?-1.5:-1)+offset*(j===0?.6:1.7),b.door[1]-.23])
-   layers.push({d:y,draw:()=>person(c,x,y,p.id,t,false)})
+   layers.push({d:y,draw:()=>person(c,x,y,p.id,t,f.speed>0)})
    const [sx,sy]=screen(x,y-15)
-   overlays.push(()=>{hit(sx,sy,44,48,'person',p.id);if(j<2||f.layer===3){const width=label(c,sx,sy-27,p.name.split(' ')[0],false,'#30605b');hit(sx,sy-27,width,29,'person',p.id)}})
+   overlays.push(()=>{hit(sx,sy,44,48,'person',p.id);if((j<2&&z>.75)||f.layer===3){const width=label(c,sx,sy-27,p.name.split(' ')[0],false,'#30605b');hit(sx,sy-27,width,29,'person',p.id)}})
   }
   layers.push({d:a[1]+.1,draw:()=>{
    oval(c,...a,15,8,'#f9c652');oval(c,...a,12,6,'#20434a')
    if(r&&['bus','auto'].includes(r.mode))car(c,...a,3,1,r.mode==='bus')
-   else person(c,...a,-1,t,!!r)
+   else person(c,...a,-1,t,!!r&&!!f.speed)
   }})
   if(f.battle){
    const bx=a[0]+38*f.battle,by=a[1]+19*f.battle

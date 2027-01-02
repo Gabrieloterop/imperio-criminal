@@ -136,7 +136,7 @@ function autoNeed(){
  if(v.mode===3&&g.food<1&&g.cash>=v.reserve+3&&clock()>420&&clock()<1250)return 15;
  return -1
 }
-function planAdvance(minutes){
+function planAdvance(minutes,live3=false){
  let v=g.v2,begin=g.t,until=begin+minutes,cash=g.cash,exp=g.exp,net=g.sim.ledger.net,xp=g.sim.xp,calm=g.wanted;
  v.flows={in:0,out:0};v.count=0;v.pause='';v.resume=0;v.omitted=[];
  let guard=0;
@@ -173,7 +173,7 @@ function planAdvance(minutes){
  }
  v.resume=until>g.t?until:0;
  v.report={income:v.flows.in,expense:v.flows.out,begin,end:g.t,cash:amt(g.cash-cash),xp:g.sim.xp-xp,turns:g.exp-exp,net:amt(g.sim.ledger.net-net),attention:g.wanted-calm,count:v.count,reason:v.pause|| (locked()?'Decisión pendiente':'')};
- delete v.flows;log('Avance de '+(g.t-begin)+' min · '+v.count+' actividades · Saldo '+pv(g.cash-cash));
+ delete v.flows;if(!live3)log('Avance de '+(g.t-begin)+' min · '+v.count+' actividades · Saldo '+pv(g.cash-cash));
  if(!locked())tab=0
 }
 const hourStr=m=>String(Math.floor(m%DAY/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');

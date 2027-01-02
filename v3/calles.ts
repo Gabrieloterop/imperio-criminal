@@ -2,7 +2,7 @@ export type Point=[number,number]
 export type Lot={i:number,z:number,x:number,y:number,name:string,door:Point,open:boolean,own:boolean}
 export type Place={id:number,z:number,name:string,open:boolean,own:boolean}
 export type Walker={id:number,name:string,at:number,work:boolean}
-export type Frame={time:number,zone:number,city:number,site:number,node:Point|null,weather:string,places:Place[],people:Walker[],layer:number,metrics:number[],quality:number,selected:number|null,room:number,rooms:string[],trip:null|{from:number,origin:Point|null,z:number,site:number,node:Point|null,left:number,total:number,mode:string},battle:number,alerts:number[],front:boolean}
+export type Frame={time:number,zone:number,city:number,site:number,node:Point|null,weather:string,places:Place[],people:Walker[],layer:number,metrics:number[],quality:number,selected:number|null,speed:number,room:number,rooms:string[],trip:null|{from:number,origin:Point|null,z:number,site:number,node:Point|null,left:number,total:number,mode:string},battle:number,alerts:number[],front:boolean}
 export const iso=([x,y]:Point):Point=>[(x-y)*38,(x+y)*19]
 export const limit=(x:number,lo:number,hi:number)=>Math.max(lo,Math.min(hi,x))
 export const inverse=([x,y]:Point):Point=>[x/76+y/38,y/38-x/76]

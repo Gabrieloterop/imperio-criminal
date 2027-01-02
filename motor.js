@@ -180,6 +180,7 @@ function tick(n,fast=false){
   if(g.route3){g.route3.left-=g.t-before;if(!g.route3.left)arrive3()}
   if(g.t===next)closeDay();
   if(g.t===socialAt)socialClock3();
+  if(g.order3&&g.order3.at<=g.t&&!g.order3.notified){g.order3.notified=true;noticeV('La orden de bolsa espera tu confirmación al precio actual.',2,12)}
  }
  g.fast=false;
 }
@@ -209,7 +210,7 @@ function fight(a){
  }
 }
 function heir(i){
- delete g.route3;delete g.node3;for(let person of g.people)delete person.hilo3;const p=g.people[i];check(p&&!p.departed&&age(p)>=18&&family().includes(p),'Familiar no elegible.');
+ delete g.route3;delete g.node3;delete g.order3;for(let person of g.people)delete person.hilo3;const p=g.people[i];check(p&&!p.departed&&age(p)>=18&&family().includes(p),'Familiar no elegible.');
  let w=g.people[g.will];if(!w||w.departed||!family().includes(w))w=p;
  let W=g.world;
  W.tree.push(g.name+' falleció · Continúa '+p.name);W.chat=null;W.clan=-1;W.body={caracter:p.trait,aspecto:p.style||'Sin describir'};W.team='';W.mail=[];W.party=0;W.cases=[];W.investigation=0;
@@ -416,7 +417,7 @@ $('importer').onchange=async e=>{
  const file=e.target.files[0];if(!file)return;e.target.value='';let before=g;
  try{
  check(file.size<24000000,'Archivo demasiado grande.');let state=JSON.parse(await file.text());valid(state);
- if((g||load())&&!confirm('La copia reemplazará el guardado actual. ¿Continuar?'))return;
+ if((g||load()||ramSlots[slot]?.damaged)&&!confirm('La copia reemplazará el guardado actual. ¿Continuar?'))return;
  if(!state.schema){state=migrate3(state);if(!state)return}safeState(state);save();say('Copia importada.');
  }catch(err){g=before;render();say('No se pudo importar la copia.')}
 }
@@ -426,7 +427,7 @@ document.addEventListener('submit',e=>{
  if(e.target.id==='lookup'){run('find');return}
 
  if(e.target.id!=='start'||!storageReady)return;let name=$('name').value.trim();if(!name){say('Escribe un nombre.');return}
- if(load()&&!confirm('Se reemplazará tu partida actual. ¿Crear una nueva?'))return;
+ if((load()||ramSlots[slot]?.damaged)&&!confirm('Se reemplazará tu partida actual. ¿Crear una nueva?'))return;
  create(name,0);createProfile();trail=[];save();render();window.scrollTo(0,0)
 });
 expandCatalog();catalog();extraTabs();extraEvents();Object.assign(dilemmas,cityStories);render();Promise.all([initStorage(),readOld3()]).then(()=>{if(!g&&!$('name')?.value)render();return restore()});startPWA();

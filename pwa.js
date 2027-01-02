@@ -4,6 +4,7 @@ const hasSW=typeof location!=='undefined'&&location.protocol!=='file:'&&typeof n
 function installed(){return typeof window!=='undefined'&&!!window.matchMedia?.('(display-mode: standalone)').matches}
 function installPanel(){
  if(typeof navigator==='undefined')return '';
+ if(location.protocol==='file:')return note('Edición portátil · Juega sin conexión. Exporta tu partida para trasladarla a otro dispositivo.');
  let status=offlineReady?'Listo para jugar sin conexión':hasSW?installStatus:'Modo portátil · Para instalar usa una dirección HTTPS o el servidor local en la PC';
  return '<div class="installPanel"><span id="offlineStatus" role="status">'+esc(status)+'</span>'+group(installed()?'':B('Instalar juego','installApp'),B('Proteger guardados','persistApp'))+'</div>'
 }

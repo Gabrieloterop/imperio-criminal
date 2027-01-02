@@ -54,7 +54,16 @@ function extraAction(k,i,j,txt){
   if(i===2){check(w.loan<=400,'Superas el límite de crédito.');w.loan+=100;add(100)}
   if(i===3){let v=Math.min(50,w.loan,g.cash);pay(v);w.loan=amt(w.loan-v);if(!w.loan)g.assets.forEach(a=>a.mortgage=0)}
   let s='Cuenta '+pv(w.vault)+' · Deuda '+pv(w.loan);put(w.ledger,fmtDate()+' · '+s);spend(15,0,s);break}
- case 'trade':if(j){pay(w.quote[i]);w.invest[i]++}else{check(w.invest[i]>0,'Sin acciones.');add(w.quote[i]);w.invest[i]--}spend(10,0,'Operación de bolsa · '+stocks[i]+'.');break;
+ case 'cancelTrade3':delete g.order3;log('Orden pendiente cancelada.');break;
+ case 'trade':
+  check(stocks[i]&&[0,1].includes(j),'Orden de bolsa incorrecta.');
+  if(!isOpen(14)){
+   check(!g.order3,'Ya hay una orden pendiente. Cancélala para solicitar otra.');
+   check(j||w.invest[i]>0,'Sin acciones.');
+   g.order3={i,buy:j,at:g.t+(540-clock()+DAY)%DAY};log('Banco cerrado. Confirma el precio en la próxima apertura.');break
+  }
+  if(g.order3?.i===i&&g.order3.buy===j)delete g.order3;
+  if(j){pay(w.quote[i]);w.invest[i]++}else{check(w.invest[i]>0,'Sin acciones.');add(w.quote[i]);w.invest[i]--}spend(10,0,'Operación de bolsa · '+stocks[i]+'.');break;
  case 'network':b.trust+=5;cost(3,60,'Reunión con '+b.leader+'.');break;
  case 'enlist':check(b.trust>=10,'Primero gana su confianza.');w.clan=i;milestone('Ingreso a '+b.name);spend(60,0,'Ya eres asociado. Cobrarás mientras el grupo tenga fondos.');break;
  case 'leave':w.clan=-1;log('Abandonas el grupo.');break;
