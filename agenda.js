@@ -20,7 +20,7 @@ function housingEquipment(type){return insideHome()&&ownHouse()?.rooms?.some(r=>
 function eligiblePlace(k,i){
  let s=placeNow(),home=insideHome(),jailed=inJail();
  if(jailed)return '';
- const clinic=[18,65,53].includes(s);
+ const clinic=[18,65,53,67].includes(s);
  if(k==='wash'&&!i&&!(home||[1,3,18,35,37,38,41,42,66].includes(s)))return 'Visita un baño público, comedor o alojamiento.';
  if(k==='wash'&&i&&!(home||s===37||s===38&&g.v2.roomUntil>g.t&&g.v2.roomCity===g.city||s===1&&g.sim.gym>day()))return 'Necesitas alojamiento, albergue o un pase de gimnasio.';
  if(k==='sleep'&&!(s===homeSite()||s<0&&g.z===0&&homeSite()===0))return 'Primero ve a '+venues[homeSite()][0]+'.';

@@ -47,6 +47,7 @@ function expandCatalog(){
  ])list.split('|').forEach((name,i)=>{let req=min+i*2;jobs.push([name,req,11+req*3+i,6+Math.min(2,i)]);jobPlaces.push(z);jobSkill.push(sk)});
  let additions=['Baño público','Fuente de agua','Farmacia','Granja','Constructora','Empresa de seguridad','Emisora','Videoclub','Discoteca','Escuela de música','Plaza de abastos','Consultorio','Astillero','Aeródromo','Gasolinera','Mueblería','Imprenta','Club deportivo','Establo','Fábrica de muebles','Cibercafé','Tienda digital','Estudio móvil','Centro de rehabilitación','Comedor nocturno'];
  additions.forEach((n,i)=>venues.push([n,[0,0,2,3,3,2,2,1,4,4,1,2,3,3,3,1,2,0,4,3,2,2,2,2,0][i],i<2||i>=23?0:i===8?16:6,i<2||i===8||i>=23?24:21,[16,16,16,6,6,27,8,14,3,18,19,16,23,23,23,6,8,17,34,6,18,19,18,16,16][i],i<2||i>=23?0:600+((i*791)%3100)]));
+ venues.push(['Hospital General',2,0,24,16,0],['Comisaría',2,0,24,31,0])
  categories.forEach(([list,b,size,life],cat)=>list.split('|').forEach((name,i)=>products.push([name,amt(b*[1,1.2,1.5,1.4,2,3,1.7,.9,2.5,1.3][i]),size,life,0,cat+1])));
  'Nébula Eclipse Prisma Carmesí Bruma Aurora Vértigo Sirena Lumbre Quimera Índigo Nácar Ceniza Solsticio Umbral Loto Astral Áurea Cometa Espejismo Órbita'.split(' ').forEach((s,i)=>products.push([s,4+i%9,1,0,1,15]));
  products.push(['Tela',2,1,0,0,4],['Pescado',1.4,1,3,0,1]);

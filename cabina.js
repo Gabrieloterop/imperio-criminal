@@ -10,11 +10,12 @@ function buildView3(){
  const live=!!g,trip=g?.route3,task=g?.v2.running;
  const pl=venues.flatMap(([name,z],id)=>(live?year():1990)>=siteYear(id)?[{id,z,name,open:live?isOpen(id):true,own:!!g?.assets.some(a=>a.city===g.city&&a.site===id)}]:[])
  const people=g?g.people.filter(present).slice(0,12).map(p=>({name:p.name,id:p.id,at:here(p),work:!!p.employee})):[]
- return {front:!live,time:g?.t??600,zone:g?.z??0,city:g?.city??0,site:g?.sim.place??-1,node:g?.node3,weather:g?.world.weather??'',places:pl,people,layer:layer3,metrics:g?districts.map((_,z)=>indicators(g.city,z)[1]):[],quality:quality3,selected:sel3?.type==='site'?sel3.id:null,room:room3,trip:trip||(task?.travel?{...task,origin:g.node3,from:g.sim.place,left:task.travel,total:task.duration3||task.travel,mode:'pie'}:null),battle:g?.battle?.dist||0,alerts:g?actualAlerts().map(x=>x.z):[]}
+ return {front:!live,time:g?.t??600,zone:g?.z??0,city:g?.city??0,site:g?.sim.place??-1,node:g?.node3,weather:g?.world.weather??'',places:pl,people,layer:layer3,metrics:g?districts.map((_,z)=>indicators(g.city,z)[1]):[],quality:quality3,selected:sel3?.type==='site'?sel3.id:null,room:sel3?.type==='inside'&&atVenue()&&![0,5,6,43].includes(g.sim.place)?room3:-1,rooms:rooms3(g?.sim.place),trip:trip||(task?.travel?{...task,origin:g.node3,from:g.sim.place,left:task.travel,total:task.duration3||task.travel,mode:'pie'}:null),battle:g?.battle?.dist||0,alerts:g?actualAlerts().map(x=>x.z):[]}
 }
 function pick3(type,id,p){
  if(!g||classic3||locked()||inJail()||g.world.chat)return
- speed3=0;sel3={type,id,p};if(type==='hero')sel3={type:'panel',id:16}
+ if(type==='room'){command3('room '+id);return}
+ room3=0;speed3=0;sel3={type,id,p};if(type==='hero')sel3={type:'panel',id:16}
  if(type==='site'&&id===g.sim.place&&g.sim.place>=0)sel3={type:'inside',id}
  render()
 }
@@ -33,7 +34,7 @@ function info3(){
  }else if(type==='road'){title=names3[i];body=group(action3('Caminar hasta aquí','street',true),open3('Ver el mapa regional',1))}
  else if(type==='person'){
   let actor=g.people[i];if(!actor||!present(actor))return ''
-  title=actor.met?actor.name:'Encuentro';body=contact(actor)+(actor.unit?action3('Inventario y turno','worker '+i):'')
+  title=actor.met?actor.name:'Encuentro';body='<p>'+esc(intent3(actor))+' · '+esc(actor.home)+'</p>'+contact(actor)+(actor.unit?action3('Inventario y turno','worker '+i):'')
  }else if(type==='zones'){
   title='Barrios de '+cities[g.city];body=group(...names3.map((n,i)=>action3(n,'zone '+i,i===g.z)),open3('Viajar a otra ciudad',1),open3('Todos los lugares',20))
  }else if(type==='zone'){
@@ -50,8 +51,12 @@ function info3(){
  return '<section id="sheet3" class="box '+(type==='panel'?'big3':'')+'"><div class="top3"><b>'+esc(title)+'</b>'+close+'</div>'+body+'</section>'
 }
 function services3(i){
- const menu={0:[B('Ejercicio libre','train 0'),B('Dormir en banca','sleep')],1:[B('Pase diario · 2 PV','gym 1')],3:[B('Comer gratis','soup'),B('Beber agua','drink')],6:[action3('Ver recorridos','zones')],7:[open3('Comprar lotes',19),open3('Mayoristas',28)],15:[open3('Buscar empleo',2)],18:[B('Consulta','clinic')],36:[B('Alquilar · 2 PV','rentDay')],37:[B('Ducha','wash 1')],42:[B('Usar el baño','wash 0')],43:[B('Beber','drink')],66:[B('Comer gratis','soup')]}
- return group(...(menu[i]||[]),open3('Servicios',venues[i][4]),B('Salir al barrio','exitPlace'))
+ const menu={67:[B('Consulta','clinic')],68:[open3('Expediente',31)],0:[B('Ejercicio libre','train 0'),B('Dormir en banca','sleep')],1:[B('Pase diario · 2 PV','gym 1')],3:[B('Comer gratis','soup'),B('Beber agua','drink')],6:[action3('Ver recorridos','zones')],7:[open3('Comprar lotes',19),open3('Mayoristas',28)],15:[open3('Buscar empleo',2)],18:[B('Consulta','clinic')],36:[B('Alquilar · 2 PV','rentDay')],37:[B('Ducha','wash 1')],42:[B('Usar el baño','wash 0')],43:[B('Beber','drink')],66:[B('Comer gratis','soup')]}
+ const rooms=rooms3(i),common=[36,37,38].includes(i)?[B('Ducha','wash 1'),B('Descansar','sleep')]:i===1?[B('Ducha','wash 1')]:[open3('Conocer gente',3),B('Pasar 15 min','wait 15')]
+ const inside=vista3.room>=0;
+ return (inside?group(...rooms.map((n,j)=>action3(n,'room '+j,j===room3))):'')+
+ group(...(inside&&room3===2?common:menu[i]||[]),open3('Servicios',venues[i][4]),B('Salir al barrio','exitPlace'))
+
 }
 function hud3(){
  const t=g.v2.running,r=g.route3,l=locked(),count=actualAlerts().length+g.world.mail.filter(m=>!m.read).length
@@ -68,6 +73,7 @@ function hud3(){
 function updateCity3(){
  if(typeof document.createElement!=='function')return false;
  vista3=buildView3()
+ if(g&&sel3?.type==='inside'&&(!atVenue()||sel3.id!==g.sim.place))sel3=null;
  if(!g){sel3=null;speed3=0;classic3=false;document.body.className='portada3';return false}
  if(!ready3||classic3){document.body.className='classic3';return false}
  document.body.className='map3'
@@ -84,6 +90,13 @@ function updateCity3(){
 function command3(cmd){
  const [k,j]=cmd.split(' '),i=Number(j)
  if(['+','-','center'].includes(k)){window.cam3?.(k);return}
+ if(k==='room'){
+  if(locked()||!atVenue()||g.route3||g.v2.running)return
+  if(room3!==i){tick(1);room3=i;save()}
+  if(!atVenue())sel3=null
+  render();return
+ }
+ if(k==='inside')room3=0
  if(k==='classic'){classic3=true;speed3=0;tab=0;sel3=null;render();return}
  if(k==='map'){classic3=false;tab=0;sel3=null;render();return}
  if(k==='save'){save();say(storageLabel());return}

@@ -163,6 +163,7 @@ function closeDay(){
  }
  end21(d,notes,jailed);if(!g.death&&!jailed&&g.wanted>=60)g.event='court';
  if(g.death||g.event)g.fast=false;
+ updateNeighbors3(d);
  if(g.rumor.length){notes.push(...g.rumor);g.rumor=[]}
  g.news.unshift({d:y,notes,weekly:d%7===0});if(g.news.length>1826)g.news.pop();
 }

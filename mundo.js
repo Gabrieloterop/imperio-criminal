@@ -52,6 +52,8 @@ function here(p){
  if(p.unit?.until>day())return -1;
  if(p.unit&&shift21(p,day()+1)&&(h-p.unit.start+24)%24<p.unit.hours)return p.crew&&p.order!==5?3:p.employee?.site>=0?venues[g.assets[p.employee.site]?.site]?.[1]??1:p.unit.zone;
  if(p.appointment===day()&&h>=17&&h<20)return 4;
+ if(p.vitals?.[0]<28&&h===12)return 0;
+ if(p.vitals?.[1]<30&&h>=19)return 5;
  if(h<9)return id%4?0:1;
  if(h===18&&p.habit!=null)return [0,1,4,5][p.habit];
 

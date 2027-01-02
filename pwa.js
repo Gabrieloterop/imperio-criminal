@@ -1,6 +1,6 @@
 'use strict';
 let installEvent=null,offlineReady=false,installStatus='Preparando acceso sin conexión…';
-const hasSW=typeof navigator!=='undefined'&&'serviceWorker' in navigator&&typeof isSecureContext!=='undefined'&&isSecureContext;
+const hasSW=typeof location!=='undefined'&&location.protocol!=='file:'&&typeof navigator!=='undefined'&&'serviceWorker' in navigator&&typeof isSecureContext!=='undefined'&&isSecureContext;
 function installed(){return typeof window!=='undefined'&&!!window.matchMedia?.('(display-mode: standalone)').matches}
 function installPanel(){
  if(typeof navigator==='undefined')return '';

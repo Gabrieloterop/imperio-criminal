@@ -1,6 +1,6 @@
 import Phaser from 'phaser'
 import {Frame,Lot,Point,iso,limit,inverse,street,path,along,blocks,entrance,zoneAt} from './calles'
-import {C,person,ground,building,line,oval,car,poly} from './arte'
+import {C,person,ground,building,interior,line,oval,car,poly} from './arte'
 declare global{interface Window{vesper3:{frame:()=>Frame,pick:(type:string,id:number,p?:Point)=>void,ready:()=>void},cam3:(cmd:string)=>void}}
 const api=window.vesper3
 function label(c:C,x:number,y:number,text:string,selected=false,color='#18363a'){
@@ -72,6 +72,7 @@ class Vesper extends Phaser.Scene {
    const h=this.hits[i]
    if(Math.abs(p[0]-h.x)<h.w/2&&Math.abs(p[1]-h.y)<h.h/2){api.pick(h.type,h.id);this.redraw=true;return}
   }
+  if(this.frame.room>=0)return
   const xy=this.world(p)
   const building=this.team.find(l=>xy[0]>l.x+.44&&xy[0]<l.x+3.56&&xy[1]>l.y+.44&&xy[1]<l.y+3.56)
   if(building){api.pick('site',building.i);return}
@@ -125,7 +126,7 @@ class Vesper extends Phaser.Scene {
     line(c,col,sel?5:3,[x,y+10],[x+124,y+72],[x,y+134],[x-124,y+72],[x,y+10])
    }
    layers.push({d:y+94,draw:()=>{
-    c.globalAlpha=y>a[1]-28&&y<a[1]+76&&Math.abs(x-a[0])<83?.49:1
+    c.globalAlpha=![0,43,5].includes(l.i)&&y>a[1]-28&&y<a[1]+76&&Math.abs(x-a[0])<83?.49:1
     c.drawImage(this.sprite(l),x-130,y-161);c.globalAlpha=1
     if(l.i>=0){
      const [sx,sy]=screen(x,y+53)
@@ -144,9 +145,17 @@ class Vesper extends Phaser.Scene {
    const [x,y]=iso(side===1?[n,k]:[k,n])
    if(Math.abs(x-this.pan[0])<w/(2*z)+60&&Math.abs(y-this.pan[1])<h/(2*z)+60)layers.push({d:y,draw:()=>car(c,x,y,j,side,j%6===1)})
   }
+  // Peatones ambientales. La densidad cambia sin tocar el generador del mundo.
+  for(const l of seen){
+   if(l.i<0||night||l.i%3>f.quality)continue
+   const n=(Math.sin(t*.00039+l.i*3)*1.62)
+   const [u,v]=iso([l.x+2+n,l.y+3.68])
+   layers.push({d:v,draw:()=>person(c,u,v,l.i+7,t,true)})
+  }
   for(let j=0;j<f.people.length;j++){
-   const p=f.people[j],b=this.team[f.zone*20+(j%4)]
-   const [x,y]=iso([b.door[0]+((j%3)-1)*1.3,b.door[1]-.18])
+   const p=f.people[j],b=this.team[f.zone*20+(j<4?j:j+1)]
+   const step=((p.id+f.time/18)%2),offset=step<1?step:2-step
+   const [x,y]=iso([b.door[0]+(j===0?-1.5:-1)+offset*(j===0?.6:1.7),b.door[1]-.23])
    layers.push({d:y,draw:()=>person(c,x,y,p.id,t,false)})
    const [sx,sy]=screen(x,y-15)
    overlays.push(()=>{hit(sx,sy,44,48,'person',p.id);if(j<2||f.layer===3){const width=label(c,sx,sy-27,p.name.split(' ')[0],false,'#30605b');hit(sx,sy-27,width,29,'person',p.id)}})
@@ -163,6 +172,10 @@ class Vesper extends Phaser.Scene {
   const [px,py]=screen(...a)
   poly(c,'#ffdb69',[px-7,py-42*z],[px+7,py-42*z],[px,py-32*z])
   hit(px,py-12,42,50,'hero',0)
+  if(f.room>=0&&!f.front){
+   this.hits=[]
+   interior(c,w,h,f.site,f.room,f.rooms,(x,y,id)=>hit(x,y,100,44,'room',id))
+  }
   this.sheet.refresh()
  }
 }
