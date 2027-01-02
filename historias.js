@@ -62,6 +62,9 @@ function humanBeat(p,c,k,grade){
  }
 }
 const cityStories={
+ faroles3:['La última cuadra','Los vecinos cuentan que la calle del albergue quedó sin luz. La cooperativa tiene lámparas pero falta una cuadrilla.','Ayudar en la jornada · 2 h','Llevar la petición al municipio · 30 min'],
+ muelle3:['El silbato del puerto','Una huelga dejó cajas sin dueño en el muelle. La cooperativa del mercado y el comedor reclaman el mismo envío.','Dar prioridad al comedor · 45 min','Medir el faltante del mercado · 1 h'],
+ cancha3:['La final del barrio','El club te presta la cancha si organizas una actividad abierta. La comisión pide que elijas quién juega.','Torneo juvenil · 2 h','Partido entre comerciantes · 90 min'],
  feria21:['Puestos bajo la lluvia','La junta de vendedores busca fondos para reparar el techo de la feria. Varios comerciantes ofrecen ayudar con el trabajo.','Financiar el techo · 10 PV','Colaborar con el montaje · 2 h'],
  rival21:['Una oferta inesperada','Una empresa rival se acerca a tu equipo con una propuesta. El personal quiere hablar sobre su futuro.','Reunir al equipo · 1 h','Dar una prima de 2 PV por persona'],
  civic21:['La fila del ambulatorio','Un grupo de vecinos pide ampliar el horario de atención. La escuela también necesita recursos.','Convocar una jornada de salud · 90 min','Escuchar a los docentes · 1 h'],
@@ -78,6 +81,9 @@ const cityStories={
 function cityChoice(key,i){
  let v=g.v2,b=g.local[g.city].blocks[g.z],tm=30,out;
  switch(key){
+ case 'faroles3':if(i)b.aid=clip(b.aid+3);else{b.infra=clip(b.infra+5);b.disorder=clip(b.disorder-4)}tm=i?30:120;out=i?'La petición tiene número de expediente.':'Se encienden tres luces junto al albergue.';break;
+ case 'muelle3':if(!i)b.aid=clip(b.aid+5);else g.local[g.city].demand=clip(g.local[g.city].demand*.5+3)*2;tm=i?60:45;out=i?'Los puestos comparten el pedido del día.':'El comedor amplía la mesa del mediodía.';break;
+ case 'cancha3':if(i)gain(13,2);else b.school=clip(b.school+4);tm=i?90:120;out='El club anuncia otra fecha para el mes que viene.';for(let p of g.people.filter(present))if(p.met)bond(p,2,{amistad:1});break;
  case 'feria21':if(!i)pay(10);else tm=120;b.infra=clip(b.infra+3);g.plus.support=clip(g.plus.support+3);out='Los puestos vuelven a abrir bajo techo.';break;
  case 'rival21':for(let p of staff21()){if(i){pay(2);p.cash+=2;metric21(p,{wage:2})}bond(p,i?3:1);remember(p,'Conversamos sobre la oferta de la competencia.')}tm=i?15:60;out='La reunión despejó las dudas del equipo.';break;
  case 'civic21':if(i)b.school=clip(b.school+4);else b.aid=clip(b.aid+5);tm=i?60:90;out='La junta deja asentada tu propuesta.';break;
@@ -100,6 +106,9 @@ function eventPool(pool){
  if(staff21().length>=2)pool.push('rival21');
  if(g.plus.projects.length)pool.push('factory21');
  if(g.plus.career)pool.push('civic21');
+ if(g.z===0||g.z===4)pool.push('cancha3')
+ if(g.z===3||g.z===1)pool.push('muelle3')
+ if(g.z===5)pool.push('faroles3')
  pool.push('apagones','biblioteca','radioLocal','festival');
  if(g.assets.some(h=>h.kind&&h.floors))pool.push('proveedor');
  if(g.stress>=50||g.sick>day())pool.push('descanso');
@@ -112,7 +121,7 @@ function newsFollowUp(d,notes){
  const v=g.v2;
  for(let x of v.followups||[])if(x.due===d){
  let b=g.local[x.city].blocks[x.z],ok=rnd()<.62+b.aid*.003;
- let line={feria21:'El mercado abre incluso con lluvia',rival21:'Los comercios compiten por personal con experiencia',civic21:'La junta publica el nuevo plan de inversión',factory21:'La producción de la zona vuelve a su ritmo habitual',apagones:'El comedor recibe una planta eléctrica',biblioteca:'Se inaugura la biblioteca del barrio',radioLocal:'El municipio comienza las obras solicitadas',festival:'La feria regresa cada mes',proveedor:'Un proveedor abre una sucursal',descanso:'El sindicato abre un espacio de atención',hogarV:'Una muestra recupera las historias de las familias del distrito',lluviaV:'El refugio reabre sus puertas'}[x.key];
+ let line={faroles3:'La cooperativa extiende el alumbrado',muelle3:'Acuerdo para repartir los próximos envíos',cancha3:'El torneo reúne a las familias de la zona',feria21:'El mercado abre incluso con lluvia',rival21:'Los comercios compiten por personal con experiencia',civic21:'La junta publica el nuevo plan de inversión',factory21:'La producción de la zona vuelve a su ritmo habitual',apagones:'El comedor recibe una planta eléctrica',biblioteca:'Se inaugura la biblioteca del barrio',radioLocal:'El municipio comienza las obras solicitadas',festival:'La feria regresa cada mes',proveedor:'Un proveedor abre una sucursal',descanso:'El sindicato abre un espacio de atención',hogarV:'Una muestra recupera las historias de las familias del distrito',lluviaV:'El refugio reabre sus puertas'}[x.key];
  let text=cities[x.city]+' · '+(ok?line+'.':'Tras «'+cityStories[x.key][0]+'», el proyecto vecinal tendrá que esperar.');
  if(ok)b.wealth=clip(b.wealth+1);notes.push(text);noticeV(text,5,8)
  }

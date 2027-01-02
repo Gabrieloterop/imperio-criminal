@@ -24,6 +24,7 @@ function pendingContact(p){
 
  if(p.appointment===day()&&g.z===4&&present(p)&&clock()>=1020&&clock()<1200)return 'arrive';
  if(p.promise)return 'debt';
+ if(p.hilo3?.done&&p.hilo3.gen===g.gen)return 'regreso3';
  if(p.told?.next==='loan')return 'lifeNews';
  if(p.rel.rencor>=6||p.missed)return 'hurt';
  if(p.appointment)return 'scheduled';
@@ -38,6 +39,7 @@ function initialBeat(p,c,intro,m){
  if(pending==='arrive')return pending;
  if(m&&p.vStory?.due<=day()&&m.text.startsWith('Ya sé cómo'))return 'vEnd';
  if(m){c.mail={text:m.text,day:m.day,kind:m.kind||mailKind(m.text)};return 'mail'}
+ if(intro&&pending&&p.met)return pending;
  if(intro){c.opening=intro.line;return 'street_'+intro.source}
  if(pending)return pending;
  if(!p.met&&!p.bond)return 'first';
@@ -70,6 +72,11 @@ function startChat(p,intro=null,m=null){
  }
  let c={format:2,id:p.id,call,line:[],n:0,used:[],max:['con prisa','con sueño','con hambre'].includes(peopleStatus(p))?6:p.trait==='sociable'?14:11,spot:intro?.source==='bus'?'Parada de autobús':intro?.source==='turno'?'Salida del trabajo':intro?.source==='deporte'?'Zona de entrenamiento':intro?.source==='ventas'?'Puestos de venta':talkSpot(),shift:0};
  let first=initialBeat(p,c,intro,m);
+ if(p.met&&p.visits>0&&!p.debt&&p.last!==day()&&!c.call&&!m&&!intro&&!p.kin&&!p.love&&!p.employee&&!p.crew&&!p.vStory&&!p.hilo3&&['known','work','local','hobby','goal'].includes(first)){
+  if(/lluvia|torment/i.test(g.world.weather)&&p.open3!=='pasaje3')first='pasaje3'
+  else if((p.visits||0)%3===0&&p.open3!=='mudanza3')first='mudanza3'
+ }
+ p.open3=first;
  g.world.chat=c;
  if(g.sim.intro?.id===p.id)g.sim.intro=null;
  if(!p.met&&!p.bond){p.firstPlace=c.spot;p.firstDate=day();remember(p,'Nos conocimos en '+c.spot+'.')}
@@ -113,7 +120,7 @@ function migrateConversation(){
  enterBeat(p,c,entry)
 }
 function enterBeat(p,c,key,grade=3,data=null){
- let result=humanBeat(p,c,key,grade)||storyBeat(p,c,key,grade,data);
+ let result=localBeat3(p,c,key)||humanBeat(p,c,key,grade)||storyBeat(p,c,key,grade,data);
  check(result&&result.text&&result.options.length>=2,'Falta la continuación de esta charla.');
  // Agota solo las preguntas ya contestadas. Conserva los compromisos y el cambio de tema.
  const repeatable=new Set(['change','pause','gift','kind','respect','later','payNow','book','space','continue','sales','showStock']);
@@ -168,6 +175,7 @@ function dialogue(){
  let choices=c.options.map((o,i)=>'<button class="talkOption" data-act="answer '+i+'" '+(o.cost>g.cash?'disabled':'')+'><b>'+(i+1)+'</b><span>'+esc(o.label)+'</span><small>'+o.minutes+' min'+(o.cost?' · '+esc(pv(o.cost)):'')+'</small></button>').join('');
  return '<section class="conversation"><div class="row"><div class="tag">'+esc(c.call?'Por teléfono · '+cities[p.city]:c.spot)+' · '+time()+'</div>'+B(c.done?'Volver':'Despedirme','bye')+'</div>'+
  '<h2>'+esc(p.name)+'</h2><p class="sub">'+esc([age(p)+' años',p.style,peopleStatus(p),stageName(p)].join(' · '))+'</p>'+
+ '<details class="pocket3"><summary>Consultar el bolsillo · '+esc(pv(g.cash))+'</summary><p>'+esc(g.sim.lots.filter(l=>l.store==null).map(l=>products[l.id][0]+' × '+l.n).join(' · ')||'Sin mercancía encima')+'</p></details>'+
  '<div class="lines" role="log" aria-live="polite">'+history+'</div>'+
  (c.done?B('Cerrar la charla','bye',true):'<div class="responses">'+choices+'</div>')+'</section>'
 }

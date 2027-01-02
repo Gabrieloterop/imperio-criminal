@@ -209,7 +209,7 @@ function fight(a){
  }
 }
 function heir(i){
- delete g.route3;delete g.node3;const p=g.people[i];check(p&&!p.departed&&age(p)>=18&&family().includes(p),'Familiar no elegible.');
+ delete g.route3;delete g.node3;for(let person of g.people)delete person.hilo3;const p=g.people[i];check(p&&!p.departed&&age(p)>=18&&family().includes(p),'Familiar no elegible.');
  let w=g.people[g.will];if(!w||w.departed||!family().includes(w))w=p;
  let W=g.world;
  W.tree.push(g.name+' falleció · Continúa '+p.name);W.chat=null;W.clan=-1;W.body={caracter:p.trait,aspecto:p.style||'Sin describir'};W.team='';W.mail=[];W.party=0;W.cases=[];W.investigation=0;
@@ -220,7 +220,7 @@ function heir(i){
  for(const member of crew())if(member.task?.type===3)g.stock+=member.task.units;
  if(other){w.cash+=g.cash;g.cash=0;w.inheritance=g.assets;g.assets=[];g.car=0;g.stock=0;g.weapon=0;g.armor=0;g.debt=0}
  g.name=p.name;g.born=p.born;g.city=p.city;g.z=0;g.gen++;g.health=95;g.energy=90;g.charge=0;g.stress=0;g.wanted=0;g.sick=0;g.death=false;g.job=-1;g.worked=-1;g.skill=3;g.rep=0;g.sentence=0;g.will=-1;g.nextChild=0;g.exp=0;
- add(p.cash);p.cash=0;p.departed=true;p.kin='';p.love=0;
+ add(p.cash+(p.routine3?.savings||0));if(p.routine3)p.routine3.savings=0;p.cash=0;p.departed=true;p.kin='';p.love=0;
  for(let x of g.people){if(x.love===3)x.kin='Familiar';if(x.kin&&child)x.kin='Familiar';x.promise=0;x.appointment=0;for(let tag of ['lastScene','thread','busDay','busClosed','told','resultTalk','smallLoan','associate','until','planDay','backed','boundary'])delete x[tag];x.love=0;x.crew=false;x.auto=false;x.bond=Math.floor(x.bond/2);x.task=null}
  transferV(p,w,other);log('Nueva generación. '+g.name+' toma sus propias decisiones. La antigua organización se dispersa.');tab=0;
 }
@@ -323,7 +323,7 @@ function page(){
  if(g.death){
  let heirs=family().filter(p=>!p.departed&&age(p)>=18);
  return heading('Fin de una vida',g.name+' · '+age()+' años. La historia de Vesper continúa.')+note('El testamento designa a '+(g.people[g.will]?.name||'quien elijas')+'. El equipo se disuelve al cambiar de generación.')+(heirs.map(p=>row(p.name,(p.kin||'Cónyuge')+' · '+age(p)+' años.',B('Continuar con este familiar','heir '+p.id,true))).join('')||'<p>Sin familiares adultos disponibles. La dinastía ha terminado. Puedes exportar este archivo o volver a la portada.</p>');}
- if(g.battle){let f=g.battle;return heading('Ronda '+f.turn+' · '+f.ap+' puntos',gear[g.weapon]+' · Alcance '+[1,2,1,3][g.weapon]+' · '+f.allies+' aliados en apoyo · Munición '+(g.world.ammo??12))+
+ if(g.battle){let f=g.battle;return contextBar3()+heading('Ronda '+f.turn+' · '+f.ap+' puntos',gear[g.weapon]+' · Alcance '+[1,2,1,3][g.weapon]+' · '+f.allies+' aliados en apoyo · Munición '+(g.world.ammo??12))+
  note(f.report)+row('Distancia · '+f.dist+' zonas','Rival '+f.foe+' de 45 · Tu salud '+g.health+' de 100. '+(f.cover?'Estás bajo cobertura.':''),B('Avanzar · 1','fight 0'),B('Atacar · 2','fight 1',true),B('Cubrirse · 1','fight 2'),B('Terminar ronda','fight 3'),B('Retirarse','fight 4'),B('Rendirse','fight 5'))}
  if(dilemmas[g.event])return incident();
  if(g.event==='court')return heading('El tribunal cita a '+g.name,'La presión policial alcanzó el límite. El tribunal ofrece dos sanciones alternativas.')+group(B('Pagar multa · 150 PV','choice 0',false,g.cash<150),B('Cumplir '+(g.v2.conditional>day()?28:14)+' días y perder empleo','choice 1'));

@@ -139,6 +139,10 @@ class Vesper extends Phaser.Scene {
     overlays.push(()=>{const wide=label(c,sx,sy,f.layer===2?'Prosperidad '+f.metrics[l.z]+'%':(l.own?'◆ ':'')+l.name,sel,l.open?'#173437ef':'#564a44');hit(sx,sy,wide,34,'site',l.i)})
    }
   }
+  for(const region of new Set(f.alerts)){
+   const [x,y]=screen(...iso(entrance(this.team,region,-1,null)))
+   overlays.push(()=>{label(c,x-20,y-70,'!',false,'#a13c28');hit(x-20,y-70,44,44,'panel',25)})
+  }
   if(this.route.length>1)line(c,'#ffdd72',4,...this.route.map(iso))
   for(let j=0;j<[25,60,105][f.quality];j++){
    const side=j%2===0?1:-1,n=(t*.0018+j*7.1)%(side===1?60:32),k=4*(j*5%(side===1?8:15))+.1
@@ -165,6 +169,11 @@ class Vesper extends Phaser.Scene {
    if(r&&['bus','auto'].includes(r.mode))car(c,...a,3,1,r.mode==='bus')
    else person(c,...a,-1,t,!!r)
   }})
+  if(f.battle){
+   const bx=a[0]+38*f.battle,by=a[1]+19*f.battle
+   line(c,'#ce462c',4,a,[bx,by]);layers.push({d:by,draw:()=>{oval(c,bx,by,16,8,'#af3c2b');person(c,bx,by,0,t,false)}})
+   overlays.push(()=>label(c,...screen(bx,by-47),'Rival',false,'#a83628'))
+  }
   layers.sort((x,y)=>x.d-y.d).forEach(l=>l.draw());c.restore()
   if(night||hour<8||hour>=17){c.fillStyle=night?'#10235087':hour>=17?'#ff723a33':'#ffbb4821';c.fillRect(0,0,w,h)}
   if(/lluvia|torment/i.test(f.weather)){c.fillStyle='#2c486041';c.fillRect(0,0,w,h);for(let i=0;i<[22,80,165][f.quality];i++){const x=(i*113-t*.09)%(w+30),y=(i*89+t*.44)%h;line(c,'#e1fcff92',1,[x,y],[x-4,y+12])}}

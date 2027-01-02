@@ -49,3 +49,5 @@
  .map3 #sheet3{padding-left:15px;padding-right:15px}.top3{margin:0 -15px 13px}
 }
 @media(max-height:500px){.head3{left:4px}.time3{top:8px;right:4px;left:auto}.time3 small{display:none}.hud3 button{font-size:12px;padding:5px}.tools3{flex-direction:row;top:72px}.now3{bottom:8px;left:5px}.dock3{left:auto;right:4px;bottom:8px}}
+.combate3{display:flex;gap:5px;margin:14px 0}.combate3 span{flex:1;display:grid;place-items:center;background:#dbcdb3;border-radius:8px;color:#152b2a;height:48px;font-weight:bold}.combate3 .self{background:#25695c;color:white}.combate3 .enemy{background:#9a3a27;color:white}
+.pocket3{margin:4px 0!important}.pocket3 summary{margin:0;padding:8px}

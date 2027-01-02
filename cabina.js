@@ -10,10 +10,11 @@ function buildView3(){
  const live=!!g,trip=g?.route3,task=g?.v2.running;
  const pl=venues.flatMap(([name,z],id)=>(live?year():1990)>=siteYear(id)?[{id,z,name,open:live?isOpen(id):true,own:!!g?.assets.some(a=>a.city===g.city&&a.site===id)}]:[])
  const people=g?g.people.filter(present).slice(0,12).map(p=>({name:p.name,id:p.id,at:here(p),work:!!p.employee})):[]
- return {front:!live,time:g?.t??600,zone:g?.z??0,city:g?.city??0,site:g?.sim.place??-1,node:g?.node3,weather:g?.world.weather??'',places:pl,people,layer:layer3,metrics:g?districts.map((_,z)=>indicators(g.city,z)[1]):[],quality:quality3,selected:sel3?.type==='site'?sel3.id:null,room:sel3?.type==='inside'&&atVenue()&&![0,5,6,43].includes(g.sim.place)?room3:-1,rooms:rooms3(g?.sim.place),trip:trip||(task?.travel?{...task,origin:g.node3,from:g.sim.place,left:task.travel,total:task.duration3||task.travel,mode:'pie'}:null),battle:g?.battle?.dist||0,alerts:g?actualAlerts().map(x=>x.z):[]}
+ return {front:!live,time:g?.t??600,zone:g?.z??0,city:g?.city??0,site:g?.sim.place??-1,node:g?.node3,weather:g?.world.weather??'',places:pl,people,layer:layer3,metrics:g?districts.map((_,z)=>indicators(g.city,z)[1]):[],quality:quality3,selected:sel3?.type==='site'?sel3.id:null,room:sel3?.type==='inside'&&atVenue()&&![0,5,6,43].includes(g.sim.place)?room3:-1,rooms:rooms3(g?.sim.place),trip:trip||(task?.travel?{...task,origin:g.node3,from:g.sim.place,left:task.travel,total:task.duration3||task.travel,mode:'pie'}:null),battle:g?.battle?.dist||0,alerts:g?actualAlerts().filter(x=>x.city===g.city&&x.level<3).map(x=>x.z).concat(locked()?[g.z]:[]):[]}
 }
 function pick3(type,id,p){
  if(!g||classic3||locked()||inJail()||g.world.chat)return
+ if(type==='panel'){command3('panel '+id);return}
  if(type==='room'){command3('room '+id);return}
  room3=0;speed3=0;sel3={type,id,p};if(type==='hero')sel3={type:'panel',id:16}
  if(type==='site'&&id===g.sim.place&&g.sim.place>=0)sel3={type:'inside',id}
@@ -69,7 +70,7 @@ function hud3(){
  '<div class="tools3">'+action3('＋','+')+action3('−','-')+action3('◎','center')+action3('Capas','layers')+'</div>'+
  '<div class="now3"><div><small>'+esc(status)+'</small>'+bottom+'</div></div>'+
  '<div class="dock3">'+[['Yo',16],['Bolsa',11],['Agenda',9],['Negocios',30]].map(([s,i])=>open3(s,i)).join('')+action3('Más','menu')+'</div></div>'+
- (l||inJail()&&!sel3?'<section id="sheet3" class="box big3"><div class="tag">'+(l?'Decisión pendiente':'Centro penitenciario')+'</div>'+page()+group(open3('Agenda',9),action3('Guardar','save'))+'</section>':g.world.chat?'<section id="sheet3" class="box big3">'+conversationView()+'</section>':info3())
+ (l||inJail()&&!sel3?'<section id="sheet3" class="box big3"><div class="tag">'+(l?'Decisión pendiente':'Centro penitenciario')+'</div>'+page()+group(l?'':open3('Agenda',9),action3('Guardar','save'))+'</section>':g.world.chat?'<section id="sheet3" class="box big3">'+dialogue()+'</section>':info3())
 }
 function updateCity3(){
  if(typeof document.createElement!=='function')return false;
