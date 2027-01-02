@@ -1,0 +1,57 @@
+:root{color-scheme:light}
+body{background:radial-gradient(ellipse at 75% -150px,#244940,transparent 56%),#0e2523}
+main{max-width:1390px}
+.desk .bar{grid-template-columns:repeat(6,minmax(0,1fr));display:grid;gap:14px}
+.desk .bar>div{min-width:0;padding:9px 12px;border:1px solid #36584f;background:#16342f;border-radius:9px;overflow-wrap:anywhere}
+.desk .bar b{font-size:clamp(14px,1.35vw,21px)}
+.desk .bar small{letter-spacing:.06em}
+.desk header h1{font-size:clamp(24px,3vw,44px)}
+.desk .box,.front .box{border-radius:13px;box-shadow:0 18px 44px #001a192b}
+.desk .box .today{padding:17px 18px 10px;background:#173c35;color:#fffaed;border-radius:11px;margin:5px 0 16px}
+.desk .box .today small{color:#b1d3c2}
+.today h3{margin:6px 0 13px}
+.desk .box .today button:not(.hot){border-color:#598378;background:#20483e;color:#fff}
+.desk .box .today button.hot{background:#f1c16e;color:#17342d;border-color:#e4b966}
+.desk .box .today button:hover{background:#35655c;color:white}
+.desk .box .subnav{display:flex;flex-wrap:wrap;gap:6px;border-bottom:1px solid #b6b9a9;padding-bottom:12px;margin:6px 0 15px}
+.desk .box .subnav button{border-radius:18px;padding:6px 11px;font-size:13px;min-height:36px}
+.desk .box .subnav button.sel{background:#174b40;color:#fff}
+button,input,select{border-radius:7px}
+button:disabled{opacity:.53}
+.desk .box .entry{padding:16px 0 6px}
+.week{display:flex;gap:8px;flex-wrap:wrap}
+.week label{text-align:center}
+.week input{display:block;min-height:20px;accent-color:#18543d}
+.desk .box .fields>div{min-width:0}
+.group label{min-width:0;flex:1 1 145px}
+meter{accent-color:#195543}
+.front{min-height:78vh;gap:8%}
+.front .box h3{margin-top:18px}
+.front .box details{margin-top:8px}
+#msg{pointer-events:none;z-index:100}
+@media(max-width:980px){.desk .bar{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.desk .bar>div{padding:5px 8px}.desk .box .subnav{flex-wrap:nowrap;overflow:auto}.desk .box .subnav button{min-height:42px;flex-shrink:0}.desk .bar b{font-size:15px}.desk .bar small{font-size:10px}}
+@media(max-width:600px){.front h1{font-size:clamp(46px,14vw,66px);margin:15px 0}.front p{font-size:15px}.front .box{padding:18px}.desk .box .today{padding:14px 12px 6px}.desk .box .today .group button{padding:9px;flex:1 1 auto;text-align:center}.desk .box .subnav{scrollbar-width:thin}.desk .box h2{font-size:30px}.desk .box h3{font-size:21px}.desk .box .entry p{font-size:15px}.desk header .group{margin:0;gap:6px}.desk header .group button{font-size:13px;padding:8px}.desk .box .group button{min-height:44px}.desk .box .row .group{margin:0}select,input{font-size:16px}.desk .box summary{padding:9px 0}}
+#msg:empty{display:none}
+.desk .bar>div:nth-child(4){display:block}
+.desk aside meter{display:block;margin:0 0 9px;accent-color:#bbd899}
+.desk .box .today .group{gap:6px}
+.desk .box .today button{padding:9px 11px}
+.desk .box .today button.hot{flex-grow:1;text-align:center}
+.tiles21{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(132px,100%),1fr));gap:8px;margin:14px 0 18px}
+.tiles21>div{background:#e1e9dd;border:1px solid #bbcdc0;border-radius:9px;padding:12px;overflow-wrap:anywhere}
+.tiles21 strong,.tiles21 small{display:block;color:#15483f;font-variant-numeric:tabular-nums}
+.tiles21 strong{font-size:1.19em;margin-top:5px}
+.tiles21 small{letter-spacing:.04em;font-size:.75em;text-transform:uppercase}
+.dias21{display:flex;flex-wrap:wrap;gap:6px}
+.dias21 label{display:grid;justify-items:center;gap:5px;font-size:.9em;background:#e4e9df;border-radius:8px;flex:1;padding:9px 3px;min-width:34px}
+.dias21 input{width:19px;min-height:19px;margin:0;accent-color:#175749}
+.desk .box label,.desk .box select,.desk .box .group,.desk .box .fields,.desk .box .entry{max-width:100%;min-width:0}
+.desk .box .fields{width:100%}
+.desk .box .fields label{overflow-wrap:anywhere}
+.desk .box .fields input,.desk .box .fields select,.desk .box select{width:100%;min-width:0;text-overflow:ellipsis}
+.desk .box meter,progress{width:100%;accent-color:#17614d}
+.quick21{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:14px}
+.desk .box .quick21 button{display:grid;gap:6px;padding:14px;border-radius:11px;text-align:left;min-height:72px;border:1px solid #336759;color:#faf5e6;background:#18463e}
+.quick21 span{color:#f7cc83;font-size:.82em}
+.desk .box .quick21 button:hover{background:#20574b}
+@media(max-width:600px){.tiles21{grid-template-columns:repeat(2,minmax(0,1fr))}.desk .box .subnav button{min-height:44px}.desk .box .quick21 button{padding:11px}.desk .box .fields{display:flex;flex-wrap:wrap;gap:8px}.desk .box .fields label{flex:1 1 116px}}
