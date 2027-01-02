@@ -69,9 +69,10 @@ function run(c,txt=''){
  if(c==='persistApp'){requestPersistence();return}
  if(c.startsWith('localPrevious')){localPrevious(Number(c.split(' ')[1]||0)).catch(()=>say('No se pudo restaurar.'));return}
  if(c.startsWith('mapzoom ')){atlasControl(+c.split(' ')[1]);return}
+ if(g&&ready3&&!classic3&&/^tab /.test(c)){sel3={type:'panel',id:+c.split(' ')[1]};speed3=0}
  if(c==='export'){exported();return}
  if(c==='import'){$('importer').click();return}
- if(c==='home'){if(!saveOK&&!confirm('El último guardado local aún no está confirmado. ¿Volver a la portada?'))return;g=null;render();return}
+ if(c==='home'){speed3=0;if(!saveOK&&!confirm('El último guardado local aún no está confirmado. ¿Volver a la portada?'))return;g=null;render();return}
  if(c.startsWith('slot ')){slot=+c.split(' ')[1];render();return}
  if(c==='restore'){previous().catch(()=>say('No se encontró una copia válida.'));return}
  let opened=Array.from(document.querySelectorAll?.('section.box details')||[],e=>e.open);
@@ -101,6 +102,10 @@ function run(c,txt=''){
  if(c.startsWith('marry '))g.world.tree.push(g.name+' + '+mate().name);
  if(c==='child'){g.world.tree.push(g.people.at(-1).name+' · Adopción de '+g.name);person(g.people.at(-1))}
  if(c.startsWith('trip ')||c.startsWith('go ')){tab=0;spot=-1;nation=false}
+ }
+ if(g&&ready3&&!classic3){
+ if(c==='load'||c==='sql'||c==='bye'||c.startsWith('heir ')||c.startsWith('go ')||c.startsWith('trip ')||c==='exitPlace'||c.startsWith('wait ')||c==='follow'||c.startsWith('enter ')&&tab===0)sel3=null;
+ else if(prev!==tab&&!g.world.chat&&!locked())sel3={type:'panel',id:tab}
  }
  if(!g.news[idx])idx=0;
  render();

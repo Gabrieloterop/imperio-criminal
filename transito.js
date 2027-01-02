@@ -32,6 +32,6 @@ function stageShift3(){
  check(g.job>=0&&!inJail()&&!locked()&&!g.v2.running&&!g.route3,'Turno no disponible.');
  let t=autoSpec(2);
  check(t.k===2&&!t.reason,t.reason||'Tienes permiso de descanso.');
- g.v2.running={...t,manual:true,left:t.travel+t.dur};
+ g.v2.running={...t,duration3:t.travel,manual:true,left:t.travel+t.dur};
  log('Empiezas tu jornada de '+jobs[g.job][0]+'.')
 }

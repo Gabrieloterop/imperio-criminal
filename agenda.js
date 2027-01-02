@@ -160,7 +160,7 @@ function planAdvance(minutes){
    let t=autoSpec(task);
    if(t.reason){if(now)put(v.omitted,acts[task]+' · '+t.reason,8)}
    else if(now||!scheduled||g.t+t.travel+t.dur<=scheduled.when||task===6){
-    v.running={...t,left:t.travel+t.dur};
+    v.running={...t,duration3:t.travel,left:t.travel+t.dur};
     if(!t.travel&&!t.jailed&&(t.site>=0||t.k===2)){g.node3=null;g.z=t.z;g.sim.place=t.site}
     if(t.travel){g.energy=clip(g.energy-1);log('En camino a '+(venues[t.site]?.[0]||districts[t.z])+' · '+t.travel+' min')}
     if(t.k===6)g.sim.slept=day();

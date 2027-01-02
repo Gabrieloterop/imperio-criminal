@@ -393,7 +393,7 @@ function journal(n){return g.log.slice(0,n).map(([t,s])=>'<p><small>'+esc(t)+'</
 function files(){return installPanel()+group(B('Exportar copia','export'),B('Importar copia','import'),B('Volver a portada','home'))}
 function render(){
  if(!storageReady){$('main').innerHTML='<section class="box"><h2>Cargando partidas…</h2></section>';return}
- const saved=!g&&load();
+ const saved=!g&&load();const mapped=updateCity3();
  if(!g){$('main').innerHTML=`<header><span class="tag" style="margin:0">República de Vesper</span><small>Vesper 3.0 · Ciudad viva</small></header>
  <div class="front"><section><div class="tag">Latinoamérica &nbsp; / &nbsp; 1990</div><h1>Imperio<br><em>Criminal</em></h1><p>Tienes 18 años. Elige tu origen y decide cómo ganarte la vida. El mercado ofrece turnos de doce pesos. En la plaza, alguien busca trabajo como tú. ¿Qué quedará de tus decisiones cuando tus hijos tomen el relevo?</p></section>
  <section class="box"><div class="tag">Archivo civil &nbsp; / &nbsp; ${slot}</div>${slots()}${installPanel()}${saved?'<h3>'+esc(saved.name)+'</h3>'+B('Continuar partida','load',true)+'<details><summary>Crear otra partida</summary>':''}
@@ -401,7 +401,7 @@ function render(){
  <form id="start"><label>Nombre y apellido<input id="name" maxlength="42" required placeholder="Nombre del personaje" autocomplete="off"></label>
  ${creationPanel()}
  <button class="hot">Comenzar en 1990 &nbsp; →</button></form>${saved?'</details>':''}${group(B('Importar partida','import'),saved?B('Exportar copia','export'):'')}</section></div><footer>Simulador de vida y estrategia &nbsp; / &nbsp; Un jugador <span>Guardado local</span></footer>`;return}
- $('main').innerHTML=dashboard();
+ if(!mapped)$('main').innerHTML=(ready3?action3('Volver a la ciudad','map'):'')+dashboard();
  let popup=document.querySelector('#estimate');if(popup){popup.showModal();popup.addEventListener('cancel',()=>delete g.sim.previewIndex)}
  attachAtlas();let lines=document.querySelector('.lines');if(lines)lines.scrollTop=lines.scrollHeight;
 }
