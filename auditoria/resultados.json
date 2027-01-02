@@ -1,0 +1,115 @@
+{
+  "catalogos": {
+    "pantallas": 40,
+    "oficios": 77,
+    "lugares": 67,
+    "mercancias": 179,
+    "ciudades": 6,
+    "barrios": 6,
+    "personas": 24,
+    "locales": 36,
+    "dilemas": 24,
+    "imperio": 15
+  },
+  "agendaIgual": true,
+  "turno": {
+    "hora": "09:30",
+    "tarea": "Trabajar",
+    "faltan": 295,
+    "efectivo": 100
+  },
+  "trasCompra": {
+    "hora": "09:50",
+    "tarea": null,
+    "lotes": 1,
+    "turnosPagados": 0,
+    "nota": "Interrumpiste la actividad programada."
+  },
+  "viaje": {
+    "hora": "07:05",
+    "lugar": 3,
+    "mensaje": "Primero ve a Albergue."
+  },
+  "bolsa": {
+    "bancoAbierto": false,
+    "barrio": 0,
+    "titulos": 1,
+    "hora": "07:10"
+  },
+  "turnoTardio": {
+    "cantidadInicial": 4,
+    "vendido": 4,
+    "turnos": 1,
+    "informe": "4 ventas · 26,8 PV · 12 visitas · Agotado"
+  },
+  "contrato": {
+    "capacidad": 74,
+    "estado": "abierto",
+    "stock": 4,
+    "fallos": 1
+  },
+  "turnoRelampago": {
+    "hora": "23:59",
+    "contratado": 0
+  },
+  "cierre": {
+    "hora": "00:00",
+    "diasTrabajados": 1,
+    "ventas": 4,
+    "nomina": 5
+  },
+  "dia": {
+    "t": 1860,
+    "dinero": 97.2,
+    "semilla": 2970577510,
+    "gente": 24,
+    "clima": "Calor húmedo",
+    "precio": 5.23,
+    "turnos": 0
+  },
+  "horas": {
+    "t": 1860,
+    "dinero": 97.2,
+    "semilla": 1657655029,
+    "gente": 31,
+    "clima": "Cielo despejado",
+    "precio": 5.05,
+    "turnos": 0
+  },
+  "desplazamiento": {
+    "previsto": 180,
+    "transcurrido": 5,
+    "destino": 1,
+    "evento": "court",
+    "viajePendiente": null
+  },
+  "guardar": {
+    "version": 1,
+    "estadoIgual": true,
+    "faltanAntes": 365,
+    "faltanDespues": 365
+  },
+  "numeros": {
+    "aceptaCostoNulo": true
+  },
+  "control": {
+    "unDia": {
+      "t": 1860,
+      "dinero": 97.2,
+      "semilla": 8781923,
+      "gente": 24,
+      "clima": "Calor húmedo",
+      "precio": 5.23,
+      "turnos": 0
+    },
+    "enHoras": {
+      "t": 1860,
+      "dinero": 97.2,
+      "semilla": 8781923,
+      "gente": 24,
+      "clima": "Calor húmedo",
+      "precio": 5.23,
+      "turnos": 0
+    }
+  }
+}
