@@ -88,7 +88,7 @@ function run(c,txt=''){
  let lastName=g.name;
  delete g.sim.previewIndex;
  const beforeTime=g.t,taskWas=g.v2.running;
- if(taskWas&&!locked()&&!/^(wait|nextEvent|untilNext|follow|choice|tab|back|favorite|foldbar|font|period21|area21|worker21|filter|issue|quiet|alertRead|alertFilter|alertOpen|jobFilter|showCat|find|findGood|csv21)\b/.test(c)){
+ if(taskWas&&!locked()&&!/^(wait|nextEvent|untilNext|follow|choice|tab|back|favorite|foldbar|font|period21|area21|worker21|filter|issue|quiet|alertRead|alertFilter|alertOpen|jobPage3|jobFilter|showCat|find|findGood|csv21)\b/.test(c)){
    if(!confirm('Hay una actividad en curso. ¿Abandonar '+acts[taskWas.k]+'? Quedan '+taskWas.left+' min. No se cobrará un turno incompleto.'))return;
    g.v2.running=null;log('Abandonas '+acts[taskWas.k]+'.');
  }

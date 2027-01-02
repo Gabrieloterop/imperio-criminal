@@ -23,3 +23,12 @@ let bad=JSON.parse(JSON.stringify(g));bad.sim.lots=[{id:1,n:2,quality:1,cost:nul
 console.log('Reloj de 20 semillas, ruta, conflicto y lote inválido OK')
 `)
 if(process.argv[2])run(process.argv[2])
+run(`
+begin3();g.cash=5000;act('asset 4');let pedido={city:0,shop:0,id:1,n:4,price:1,due:0}
+g.v2.repeat=[pedido];g.sim.lots=[2,2].map(n=>({id:1,n,cost:1,store:0,quality:1,end:0}))
+let dinero=g.cash;contractsDay(0);assert.equal(g.cash,dinero+4);assert.equal(stored(0),0);assert.ok(!pedido.missed)
+g.sim.lots=[{id:1,n:3,cost:1,store:0,quality:1,end:0}];contractsDay(7);assert.equal(stored(0),3);assert.equal(pedido.missed,1)
+begin3();g.t=DAY-51;g.sim.lots=[{id:46,n:4,cost:5.02,quality:1,end:0}];act('screenJob 0');act('employ 0');act('worker21 0');document.getElementById('give0').value=4;act('give21 0');g.seed=3;tick(1)
+assert.equal(g.people[0].employee.days,0);assert.equal(load21(g.people[0]),8)
+console.log('Pedido multilote, reserva y alta tardía OK')
+`)

@@ -92,7 +92,7 @@ function sell21(p,d,front=null){
  let others=staff21().filter(x=>x!==p&&x.city===p.city&&x.unit.zone===u.zone&&sales21(x)&&shift21(x,d)).length;
  let weather=/lluvia|tormenta/i.test(g.world.weather)&&!front ? .57 : 1;
  let traffic=weather*(u.start<6||u.start>=19 ? .65 : 1)/(1+others*.12);
- let visitors=Math.floor((6+Math.min(12,p.training||0)+rnd()*9+u.kit+(supervisor21(p)?3:0))*traffic*u.hours/8);
+ let visitors=Math.floor((6+Math.min(12,p.training||0)+rnd()*9+u.kit+(supervisor21(p)?3:0))*traffic*u.hours/8*firstDay3(p,d));
  let count=0,total=0;
  for(let l of goods){
   let q=quote(l.id,p.city,front?(venues[front.site]?.[1]??1):u.zone),price=u.price[l.id]||q.retail;

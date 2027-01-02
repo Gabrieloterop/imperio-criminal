@@ -25,11 +25,12 @@ function info3(){
  const close=action3('Cerrar','close')
  let title='',body=''
  if(type==='site'){
-  if(i<0){title='Residencias';body=group(open3('Propiedades',6,true),open3('Vivienda',16));}
+  if(i<0){title='Residencias';body=g.assets.map((h,j)=>h.city===g.city&&h.site==null?row(h.name,'Plantas · '+h.floors)+propertyPage(h,j):'').join('')+group(open3('Propiedades',6,true),open3('Vivienda',16));}
   else{
    let [n,z,,,t,cost]=venues[i],m=g.z===z?5:25
    title=n
-   body='<p>'+names3[z]+' · '+hours(venues[i])+' · '+(isOpen(i)?'Abierto':'Cerrado')+'</p>'+group(isOpen(i,(clock()+m)%DAY)?action3('Ir a pie · '+m+' min','walk '+i,true):B('Esperar apertura','opening '+i),g.z!==z?action3('Bus · 0,40 PV','bus '+i):'',cost&&!g.assets.some(h=>h.site===i&&h.city===g.city)?B('Comprar · '+pv(cost),'venueBuy '+i):'',open3('Servicios',t))
+   let asset=g.assets.findIndex(h=>h.site===i&&h.city===g.city)
+   body='<p>'+names3[z]+' · '+hours(venues[i])+' · '+(isOpen(i)?'Abierto':'Cerrado')+'</p>'+group(isOpen(i,(clock()+m)%DAY)?action3('Ir a pie · '+m+' min','walk '+i,true):B('Esperar apertura','opening '+i),g.z!==z?action3('Bus · 0,40 PV','bus '+i):'',cost&&!g.assets.some(h=>h.site===i&&h.city===g.city)?B('Comprar · '+pv(cost),'venueBuy '+i):'',open3('Servicios',t))+(asset>=0?propertyPage(g.assets[asset],asset)+open3('Administrar negocio',30):'')
   }
  }else if(type==='road'){title=names3[i];body=group(action3('Caminar hasta aquí','street',true),open3('Ver el mapa regional',1))}
  else if(type==='person'){
@@ -46,7 +47,7 @@ function info3(){
  }else if(type==='inside'){title=venues[i]?.[0]||'Local';body=services3(i)}
  else if(type==='panel'){
   title=tabNames[tab]
-  body='<div class="subnav">'+sections.map(([icon,name,n])=>open3(name,n)).join('')+'</div>'+page()+saleDialog()
+  body=(tab===10?group(action3('Guardar ahora','save'),action3('Gráficos','layers'),action3('Panel clásico','classic'))+note(storageLabel()):tab===30?group(open3('Equipo',35,true),open3('Reventa',19),open3('Estadísticas',36)):'')+'<div class="subnav">'+sections.map(([icon,name,n])=>open3(name,n)).join('')+'</div>'+page()+saleDialog()
  }
  return '<section id="sheet3" class="box '+(type==='panel'?'big3':'')+'"><div class="top3"><b>'+esc(title)+'</b>'+close+'</div>'+body+'</section>'
 }

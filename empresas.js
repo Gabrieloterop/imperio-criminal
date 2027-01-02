@@ -54,11 +54,11 @@ function business(h){
  return h.biz??={cash:0,repute:50,service:90,marketing:0,price:1,hours:8,stock:7,tax:0,cost:0,sales:0,clients:0,history:[],deficit:0,auto:false}
 }
 function companyClose(h,i,result){
- let b=business(h),staff=workers(i),manager=staff.find(p=>p.employee.manager),active=staff.filter(p=>shift21(p,day()));
+ let b=business(h),staff=workers(i).filter(p=>firstDay3(p,day())>0),manager=staff.find(p=>p.employee.manager),active=staff.filter(p=>shift21(p,day()));
  let upkeep=0;let labor=staff.reduce((n,p)=>n+p.employee.wage,0);
  let r=g.local[h.city],block=r.blocks[venues[h.site]?.[1]??1];
  if(b.auto&&manager&&b.cash>=15&&b.stock<=2){b.stock+=10;b.cash-=15;upkeep+=15}
- let open=h.open&&h.floors>0&&b.service>0,clients=open?Math.round((4+active.length*3+Math.max(0,result)/2)*(r.demand/100)*(1.9-b.price)*(.6+b.repute/100)*b.hours/8*(b.stock?1:.55)*(1+block.wealth/220)*(b.marketing>day()?1.25:1)):0;
+ let open=h.open&&h.floors>0&&b.service>0,clients=open?Math.round((4+active.reduce((sum,p)=>sum+firstDay3(p,day()),0)*3+Math.max(0,result)/2)*(r.demand/100)*(1.9-b.price)*(.6+b.repute/100)*b.hours/8*(b.stock?1:.55)*(1+block.wealth/220)*(b.marketing>day()?1.25:1)):0;
  let sales=open?amt((Math.max(0,result)*.52+clients*1.5)*b.price*(manager?1.09:1)*(h.name==='Videoclub'&&year()>=2005?.4:1)):0;
  let tax=amt(sales*g.v2.tax/100),cost=amt(labor+tax+(open?2*h.floors+Math.max(0,-result)+clients*.37:0));
  b.tax=tax;b.clients=clients;b.cost=cost;b.sales=sales;
@@ -89,6 +89,7 @@ function settleEmployees(d){
  sync21();
  for(let p of g.people.filter(p=>p.employee&&!p.departed)){
   let e=p.employee,h=g.assets[e.site],b=h?business(h):null;
+  if(firstDay3(p,d)<=0){e.report='Primer turno pendiente';continue}
   metric21(p,{wage:e.wage});let working=start21(p,d);let paid=b?b.cash>=0:g.cash>=e.wage;
   if(!b&&paid)cash21(-e.wage,"Salario · "+p.name,2);
   if(!paid){if(!e.owed)noticeV(p.name+' · Sueldo pendiente',1,35,1);e.owed=amt((e.owed||0)+e.wage);e.morale=clip(e.morale-18);bond(p,-3,{rencor:3});e.report='Sueldo pendiente'}
@@ -110,9 +111,8 @@ function settleEmployees(d){
 function contractsDay(d){
  for(let h of g.world.shops){h.orders=Math.max(0,shopStock(h)-Math.floor(10+h.clients));h.budget=Math.min(2200,shopBudget(h)+20+h.clients*4)}
  for(let x of g.v2.repeat)if(x.due<=d){
-  let h=g.world.shops[x.shop],l=localLots(x.city).find(l=>l.id===x.id&&l.n>=x.n);
-  if(h.status==='abierto'&&l&&bulkDeal(l,h,x.city).cap>=x.n&&shopBudget(h)>=x.n*x.price)supplyShop(l,h,x.n,x.price);
-  else {x.missed=(x.missed||0)+1;if(x.missed%3===0)case21(1,20);noticeV('Pedido pendiente de '+h.name+' · '+products[x.id][0],2,28)}
+  let h=g.world.shops[x.shop];
+  if(!settleOrder3(x,h)) {x.missed=(x.missed||0)+1;if(x.missed%3===0)case21(1,20);noticeV('Pedido pendiente de '+h.name+' · '+products[x.id][0],2,28)}
   x.due+=7
  }
 }
@@ -145,7 +145,7 @@ function enterpriseAction(k,i,j){
  let site=valOf('jobDest'+i,-1),wage=moneyInput('offerPay'+i,p.ask,999);
  check(p.screened&&wage>=p.ask&&!p.crew&&!p.employee&&!p.kin&&!p.task&&age(p)>=18&&!p.departed&&p.city===g.city,'Revisa el salario y la disponibilidad.');
  check(site===-1||g.assets[site]?.city===g.city&&g.assets[site].kind&&g.assets[site].floors,'Destino inválido.');
- p.employee={site,wage,days:0,morale:75,off:0};p.candidate=false;p.job=site<0?'Vendedor ambulante':'Dependiente';p.salary=wage;bond(p,5,{gratitud:8});remember(p,'Acepté trabajar por '+pv(wage)+' diarios.');sync21();spend(30,1,p.name+' firma el contrato.');break}
+ p.employee={site,wage,hired3:g.t+30,days:0,morale:75,off:0};p.candidate=false;p.job=site<0?'Vendedor ambulante':'Dependiente';p.salary=wage;bond(p,5,{gratitud:8});remember(p,'Acepté trabajar por '+pv(wage)+' diarios.');sync21();spend(30,1,p.name+' firma el contrato.');break}
  case 'empEdit':{
  let e=p.employee;
  if(!j){if(e.lastRaise!==d)bond(p,2);e.lastRaise=d;e.wage++;p.salary++;e.morale=clip(e.morale+15)}
@@ -167,4 +167,30 @@ function enterpriseAction(k,i,j){
  default:return false
  }
  return true
+}
+
+// Preparar primero la entrega completa. El cierre nunca consume un lote parcial si falla otra condición.
+function reserveOrder3(x){
+ let pending=x.n,stock=localLots(x.city).filter(l=>l.id===x.id).sort((a,b)=>(a.end||Infinity)-(b.end||Infinity)),parts=[]
+ for(let l of stock){
+  let n=Math.min(l.n,pending)
+  parts.push({l,n});pending-=n;if(!pending)break
+ }
+ return pending?null:parts
+}
+function settleOrder3(x,h){
+ if(!h||h.status!=='abierto'||x.price*x.n>shopBudget(h))return false
+ let parts=reserveOrder3(x)
+ if(!parts||parts.some(({l})=>bulkDeal(l,h,x.city).cap<x.n))return false
+ const cost=parts.reduce((a,{l,n})=>a+n*l.cost,0),total=amt(x.n*x.price)
+ for(let {l,n} of parts)takeLot(g.sim.lots.indexOf(l),n)
+ h.budget=amt(shopBudget(h)-total);h.orders=shopStock(h)+x.n
+ log(bookSale({...parts[0].l,cost:cost/x.n},x.n,total,h.city,h.name,null))
+ return true
+}
+// Minutos efectivos después de la firma. El sueldo diario se garantiza desde el primer turno con actividad.
+function firstDay3(p,d){
+ const u=p.unit;if(!u)return 1
+ const start=(d-1)*DAY+u.start*60,end=start+u.hours*60
+ return Math.min(1,Math.max(0,(end-Math.max(start,p.employee?.hired3??0))/(u.hours*60)))
 }

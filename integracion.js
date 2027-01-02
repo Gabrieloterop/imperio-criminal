@@ -18,7 +18,8 @@ function v2Action(k,i,j){
  if(staffAction21(k,i,j)||balanceAction21(k,i)||projectAction21(k,i,j))return true;
  if(k==='exitPlace'){g.sim.place=-1;spend(3,0,'Sales al barrio.');return true}
  if(k==='findGood'){v.category=lotCategory(products[i]);v.search=norm(products[i][0]);navigate(19);return true}
- if(k==='jobFilter'){v.jobFilter=i;return true}
+ if(k==='jobPage3'){jobPage3=Math.max(0,i);return true}
+ if(k==='jobFilter'){jobPage3=0;v.jobFilter=i;return true}
  if(planAction(k,i))return true;
  let reason=eligiblePlace(k,i);check(!reason,reason);
  if(k==='go'||k==='trip')driveV(k,i,j);

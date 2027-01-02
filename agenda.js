@@ -102,7 +102,7 @@ function finishAuto(t){
  case 6:let recovered=t.jailed?48:t.site===36&&ownHouse()?Math.min(100,65+ownHouse().floors*4+(ownHouse().bed?20:0)):beds[t.bed][2];if(t.site===0&&/lluvia|tormenta/i.test(g.world.weather)){recovered=12;g.health=clip(g.health-3)}
  g.energy=clip(g.energy+recovered);a.slept=day();n[4]=clip(recovered+10);n[8]=clip(n[8]+(t.site===0?-12:10));g.stress=clip(g.stress-12);if(n[0]>10)g.health=clip(g.health+4);if(t.cost){v.roomUntil=g.t+960;v.roomCity=g.city}break;
  case 7:g.job=0;v.jobCity=g.city;v.career=v.raise=0;noticeV('Te contrataron como ayudante.',4,2);break;
- case 8:case 18:gain(21);if(t.k===18){let x=v.repeat.find(x=>x.due<=day()+1);if(x&&!localLots(x.city).some(l=>l.id===x.id&&l.n>=x.n))noticeV('Faltan existencias para un contrato de '+products[x.id][0],2,28)}for(let h of g.assets)if(h.biz)h.biz.repute=clip(h.biz.repute+1);break;
+ case 8:case 18:gain(21);if(t.k===18){let x=v.repeat.find(x=>x.due<=day()+1);if(x&&!reserveOrder3(x))noticeV('Faltan existencias para un contrato de '+products[x.id][0],2,28)}for(let h of g.assets)if(h.biz)h.biz.repute=clip(h.biz.repute+1);break;
  case 9:n[5]=97;g.stress=clip(g.stress-9);break;
  case 10:g.health=100;g.sick=0;a.injury=0;break;
  case 11:add(4);v.conduct=clip(v.conduct+5);break;

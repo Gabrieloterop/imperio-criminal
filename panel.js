@@ -1,5 +1,5 @@
 'use strict';
-const sections=[['⌂','Inicio',0],['◎','Mundo',1,20,8,15,14],['♡','Vida',16,17,18,3,4],['♜','Imperio',19,2,5,6,7,27,13,23],['☰','Más',9,21,11,12,22,25,26,10,24]];
+const sections=[['⌂','Inicio',0],['◎','Mundo',1,20,8,15,14],['♡','Vida',16,17,18,3,4],['♜','Imperio',19,2,5,6,7,27,13,23],['☰','Más',9,11,12,22,25,26,10,24]];
 let trail=[],collapsed=false;
 function navigate(i){
  if(i!==tab){trail.push(tab);if(trail.length>30)trail.shift()}
@@ -45,8 +45,11 @@ function finder(){
  (!s?'':group(...tabNames.map((n,i)=>norm(n).includes(s)?B(n,'tab '+i):''),...goods.map(([n])=>norm(n).includes(s)?B(n,'tab 11'):''),...products.map((p,i)=>norm(p[0]).includes(s)?B(p[0],'findGood '+i):''))+
  g.people.filter(p=>!p.departed&&(p.bond||p.met)&&age(p)>=18&&norm(p.name).includes(s)).map(contact).join('')+venueList(-1,s))
 }
+let jobPage3=0
 function staffJobs(){
- return group(...['Todos','Disponibles','Primer empleo','Profesionales'].map((s,i)=>B(s,'jobFilter '+i,(g.v2.jobFilter||0)===i?2:0)))+jobs.map(([n,need,pay,h],i)=>jobYear(i)>year()||g.v2.jobFilter===1&&need>g.skill||g.v2.jobFilter===2&&need>1||g.v2.jobFilter===3&&need<6?'':row(n,pv(pay*Math.sqrt(g.v2.prices))+' · '+h+' h · Oficio '+need+' · '+skills[jobSkill[i]]+(i?' · '+jobOdds(i).pct+' %':' · Garantizado')+(jobSkill[i]===9?' · Licencia obligatoria':''),B(g.job===i?'Puesto actual':'Postularme · 30 min','apply '+i,false,g.skill<need||g.job===i))).join('')
+ const rows=jobs.map(([n,need,pay,h],i)=>jobYear(i)>year()||g.v2.jobFilter===1&&need>g.skill||g.v2.jobFilter===2&&need>1||g.v2.jobFilter===3&&need<6?'':row(n,pv(pay*Math.sqrt(g.v2.prices))+' · '+h+' h · '+names3[jobPlaces[i]]+' · Oficio '+need+' · '+skills[jobSkill[i]]+(i?' · '+jobOdds(i).pct+' %':' · Garantizado')+(jobSkill[i]===9?' · Licencia obligatoria':''),B(g.job===i?'Puesto actual':'Postularme · 30 min','apply '+i,false,g.skill<need||g.job===i))).filter(Boolean);
+ const pages=Math.max(1,Math.ceil(rows.length/6)),pageNo=Math.min(pages-1,jobPage3)
+ return group(...['Todos','Disponibles','Primer empleo','Profesionales'].map((s,i)=>B(s,'jobFilter '+i,(g.v2.jobFilter||0)===i?2:0)))+group(B('←','jobPage3 '+(pageNo-1),false,!pageNo),'<b>'+(pageNo+1)+' / '+pages+'</b>',B('→','jobPage3 '+(pageNo+1),false,pageNo>=pages-1))+rows.slice(pageNo*6,pageNo*6+6).join('')
 }
 function jobOdds(i){return odds(jobSkill[i],65,Math.min(15,g.skill-jobs[i][1])+g.sim.sk[1]/10)}
 function screenAction(k,i){
@@ -67,7 +70,7 @@ function screenAction(k,i){
 }
 function dashboard(){
  if(g.world.chat&&!locked())return conversationView();
- let a=g.sim,m=(tab===36&&trail.at(-1)===9?4:sections.findIndex(s=>s.slice(2).includes(tab))),s=sections[m],l=locked(),chat=!!g.world.chat;
+ let a=g.sim,m=(tab===36&&trail.at(-1)===9?4:sections.findIndex(s=>s.slice(2).includes(tab===21?9:tab))),s=sections[m],l=locked(),chat=!!g.world.chat;
  let nav=sections.map(([icon,label,n],i)=>'<button title="'+label+'" aria-label="'+label+'" data-act="tab '+n+'" class="'+(i===m?'sel':'')+'" '+(l?'disabled':'')+'><i>'+icon+'</i><span>'+label+'</span></button>').join('');
  return `<div class="desk ${collapsed?'compact':''}" style="--zoom:${Number(a.size)}">
  <header><h1>Imperio <em>Criminal</em></h1><div><small>${esc(cities[g.city])} · ${esc(fmtDate())}</small><br><strong>${time()} · ${esc(g.name)} · ${age()} años</strong></div>
