@@ -1,0 +1,1 @@
+{"name":"imperio-criminal-vesper","private":true,"version":"3.0.0-rc.1","scripts":{"build":"tsc --noEmit && vite build && node preparar.cjs"},"dependencies":{"phaser":"3.90.0"},"devDependencies":{"vite":"6.4.1","typescript":"5.9.3"}}

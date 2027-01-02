@@ -44,7 +44,7 @@ crew=()=>g.people.filter(p=>p.crew),
 free=()=>crew().filter(p=>!p.task&&!(p.unit?.until>day())),
 randNews=['Los sindicatos convocan una asamblea en la terminal.','La emisora del barrio estrena un programa de boleros.','El municipio abre inscripciones para la feria de oficios.','El club vecinal organiza una colecta de libros.'];
 function create(name,city){
-g={v:1,seed:Date.now()>>>0,t:420,name,born:-6575,city,z:0,cash:0,energy:95,health:100,food:0,skill:0,exp:0,job:-1,worked:-1,charge:0,sick:0,wanted:0,car:0,stock:0,weapon:0,armor:0,log:[],news:[],people:[],assets:[],fleet:[],event:null,death:false,battle:null,sentence:0,auto:true,will:-1,legacy:[],debt:0,stress:0,gen:1,attempt:0,journey:0,local:[],pending:0,sch:0,rep:0,rumor:[],nextChild:0};
+g={v:1,schema:3,seed:Date.now()>>>0,t:420,name,born:-6575,city,z:0,cash:0,energy:95,health:100,food:0,skill:0,exp:0,job:-1,worked:-1,charge:0,sick:0,wanted:0,car:0,stock:0,weapon:0,armor:0,log:[],news:[],people:[],assets:[],fleet:[],event:null,death:false,battle:null,sentence:0,auto:true,will:-1,legacy:[],debt:0,stress:0,gen:1,attempt:0,journey:0,local:[],pending:0,sch:0,rep:0,rumor:[],nextChild:0};
 g.local=cities.map((_,i)=>({price:[5,3,6,7,5,8][i],pop:[5.4,2.6,3.2,2.1,2.8,2.3][i]*1e6,demand:100,boss:pick(['Los Toros','La Unión','Círculo Sur']),power:50}));
 names.forEach((name,i)=>g.people.push({id:i,name,city:Math.floor(i/3),born:-Math.ceil((19+rnd()*18)*365.25),trait:pick(traits),like:pick(likes),goal:pick(goals),job:pick(jobs.filter((_,j)=>jobYear(j)<=year()))[0],bond:0,love:0,crew:false,weapon:0,cash:10+i*2,last:-1,memo:'',home:pick(['pensión','casa familiar','apartamento'])}));
 initWorld();log('Cumples 18 años. En la oficina hay turnos de ayudante. La plaza cuenta con un comedor y El Mirador tiene un albergue gratuito.');tab=0;idx=0;
@@ -171,11 +171,14 @@ function tick(n,fast=false){
  while(g.t<end&&!locked()){
   const next=(day()+1)*DAY,start=day()*DAY+480+(g.job<0?0:jobs[g.job][3]*60);
   let units=crew().filter(p=>p.task);
-  let before=g.t;g.t=Math.min(end,next,...units.map(p=>p.task.end),fast&&g.t<start?start:Infinity);
+  const socialAt=day()*DAY+(clock()<600?600:clock()<960?960:2040);
+  let before=g.t;g.t=Math.min(end,next,socialAt,g.route3?g.t+g.route3.left:Infinity,...units.map(p=>p.task.end),fast&&g.t<start?start:Infinity);
   for(let h=Math.floor(before/60);h<Math.floor(g.t/60);h++)decay(60);
   for(let p of units)if(p.task.end<=g.t)settle(p);
   if(fast&&g.t===start)passiveShift();
+  if(g.route3){g.route3.left-=g.t-before;if(!g.route3.left)arrive3()}
   if(g.t===next)closeDay();
+  if(g.t===socialAt)socialClock3();
  }
  g.fast=false;
 }
@@ -205,7 +208,7 @@ function fight(a){
  }
 }
 function heir(i){
- const p=g.people[i];check(p&&!p.departed&&age(p)>=18&&family().includes(p),'Familiar no elegible.');
+ delete g.route3;delete g.node3;const p=g.people[i];check(p&&!p.departed&&age(p)>=18&&family().includes(p),'Familiar no elegible.');
  let w=g.people[g.will];if(!w||w.departed||!family().includes(w))w=p;
  let W=g.world;
  W.tree.push(g.name+' falleció · Continúa '+p.name);W.chat=null;W.clan=-1;W.body={caracter:p.trait,aspecto:p.style||'Sin describir'};W.team='';W.mail=[];W.party=0;W.cases=[];W.investigation=0;
@@ -232,13 +235,15 @@ function act(cmd,txt=''){
   g.scene='';
   if(g.event==='court'){
    if(i===0){pay(150);log('El tribunal acepta el pago de una multa de 150 PV.')}
-   else{g.sentence=day()+(g.v2.conditional>day()?28:14);g.job=-1;log('El tribunal impone una pena de prisión. Pierdes tu empleo.')}
+   else{delete g.route3;g.sentence=day()+(g.v2.conditional>day()?28:14);g.job=-1;log('El tribunal impone una pena de prisión. Pierdes tu empleo.')}
    g.v2.progress=g.v2.evidence=g.v2.conduct=0;g.v2.parole=false;g.v2.record++;g.v2.running=null;g.v2.prior=5;g.world.appealed=false;g.world.investigation=0;put(g.world.cases,fmtDate()+' · '+(i?'Condena':'Multa'));g.wanted=5;
   }else if(i===0){add(24);g.stress+=15;log('Aceptas horas extra por 24 PV.')}
   else{g.skill++;log('Completas una capacitación. Oficio +1.')}
   let work=g.event==='work';g.event=null;tick(work?120:60);return
  }
  if(g.sentence>day()&&!['breaknews','wait','jail','issue','auto','visit','appeal','back','quiet','font','difficulty','foldbar','favorite','prison','parole','follow','untilNext','nextEvent','assistSave','scheduleReset','scheduleAdd','scheduleDel','cell21','inmate21','period21','area21','csv21'].includes(k))throw Error('Durante la condena usa Mi día o Agenda.');
+ if(g.route3&&!['wait','follow','back','issue','favorite','quiet','font'].includes(k))throw Error('Completa el trayecto antes de realizar esa acción.');
+ if(g.route3&&k==='follow'){planAdvance(g.route3.left);return}
  if(v2Action(k,i,j))return;
  if(k==='output'){claimOutput(i);return}
 
@@ -255,9 +260,9 @@ function act(cmd,txt=''){
  case 'eat':g.sim.needs[0]=clip(g.sim.needs[0]+85);if(g.food)g.food--;else pay(3);g.energy=Math.min(100,g.energy+30);g.health=Math.min(100,g.health+5);spend(25,0,'Una comida caliente.');break;
  case 'clinic':g.sim.injury=0;pay(g.v2.insurance>day()?0:18);g.health=100;g.sick=0;spend(90,0,'Consulta en la clínica.');break;
  case 'help':pay(10);g.sim.dependency=clip((g.sim.dependency||0)-32);if(g.sim.dependency<20)g.sim.impulse=false;g.stress=Math.max(0,g.stress-40);spend(60,0,'Sesión de apoyo. Baja la presión de juego.');break;
- case 'go':g.sim.place=-1;check(j!==1||!(r.strike>day()),'Servicio suspendido.');if(j!==1&&g.car)check(!crew().some(v=>[3,4].includes(v.task?.type)),'Vehículo en ruta. Usa el autobús.');if(j===1)pay(.4);else if(g.car)pay(.2);g.z=i;spend(j===1?12:g.car?(g.sim.vehicleMods?5:8):25,g.car||j===1?0:2,'Llegas a '+zone()+'.');break;
- case 'trip':{g.sim.place=-1;check(carried()<=capacity(),'Reduce la carga antes de salir.');if(!g.sim.seen.includes(i))g.sim.seen.push(i);const d=distance(i);
-  check(g.stock<=boxes[g.car],'Superas la capacidad. Vende la carga o usa un vehículo de mayor tamaño.');check(!crew().some(p=>[3,4].includes(p.task?.type)),'El vehículo está en ruta.');pay(g.car?d*2:d*3);g.city=i;g.z=0;spend(d*60,10,'Viaje a '+cities[i]+'.');break}
+ case 'go':check(j!==1||!(r.strike>day()),'Servicio suspendido.');if(j!==1&&g.car)check(!crew().some(v=>[3,4].includes(v.task?.type)),'Vehículo en ruta. Usa el autobús.');if(j===1)pay(.4);else if(g.car)pay(.2);g.energy=clip(g.energy-(g.car||j===1?0:2));startRoute3(i,-1,j===1?12:g.car?(g.sim.vehicleMods?5:8):25,districts[i],j===1?'bus':g.car?'auto':'pie',g.city,null,true);break;
+ case 'trip':{check(carried()<=capacity(),'Reduce la carga antes de salir.');const d=distance(i);
+  check(g.stock<=boxes[g.car],'Superas la capacidad. Vende la carga o usa un vehículo de mayor tamaño.');check(!crew().some(p=>[3,4].includes(p.task?.type)),'El vehículo está en ruta.');pay(g.car?d*2:d*3);g.energy=clip(g.energy-10);startRoute3(0,-1,d*60,cities[i],'viaje',i,null,true);break}
  case 'apply':check(g.skill>=jobs[i][1],'Te falta experiencia de oficio.');check(jobYear(i)<=year(),'Esta profesión aún no existe.');check(jobSkill[i]!==9||g.sim.license,'Obtén la licencia en Servicios.');
  if(i){let id='job'+i;check(!g.sim.tries[id],'Vuelve a postularte mañana.');g.sim.tries[id]=1;
  if(attempt(jobOdds(i))<3){spend(30,1,'No te seleccionaron para '+jobs[i][0]+'. Conservas tu puesto anterior.');break}}
@@ -265,7 +270,7 @@ function act(cmd,txt=''){
  case 'shift':{
   check(g.worked!==day(),'Ya trabajaste hoy.');let job=jobs[g.job];
   check(g.energy>=18,'Descansa antes del turno.');check(clock()>=360&&clock()+job[3]*60<=1320,'Los turnos deben quedar entre las 06:00 y las 22:00.');
-  let wage=workPay();spend(job[3]*60,20,'Turno de '+job[0]+'. Cobras '+pv(wage)+'.');break}
+  stageShift3();planAdvance(g.v2.running.left);break}
  case 'course':pay(9);g.skill++;gain(11);spend(90,9,'Curso nocturno o diurno. Oficio +1.');break;
  case 'date':check(p.lastDate!==day(),'Ya tuvieron una cita hoy.');p.lastDate=day();check(!mate()||p===mate(),'Ya tienes una relación.');pay(6);p.love++;bond(p,0,{amor:12,atraccion:4});p.bond=Math.min(100,p.bond+12);p.memo='Una cita en el café.';spend(90,4,p.name+(p.love===2?' y tú forman una pareja.':' acepta una cita.'));break;
  case 'marry':pay(45);p.love=3;p.city=g.city;spend(120,0,'Matrimonio con '+p.name+'.');break;
@@ -389,7 +394,7 @@ function files(){return installPanel()+group(B('Exportar copia','export'),B('Imp
 function render(){
  if(!storageReady){$('main').innerHTML='<section class="box"><h2>Cargando partidas…</h2></section>';return}
  const saved=!g&&load();
- if(!g){$('main').innerHTML=`<header><span class="tag" style="margin:0">República de Vesper</span><small>Vesper 2.1 · Poder y legado</small></header>
+ if(!g){$('main').innerHTML=`<header><span class="tag" style="margin:0">República de Vesper</span><small>Vesper 3.0 · Ciudad viva</small></header>
  <div class="front"><section><div class="tag">Latinoamérica &nbsp; / &nbsp; 1990</div><h1>Imperio<br><em>Criminal</em></h1><p>Tienes 18 años. Elige tu origen y decide cómo ganarte la vida. El mercado ofrece turnos de doce pesos. En la plaza, alguien busca trabajo como tú. ¿Qué quedará de tus decisiones cuando tus hijos tomen el relevo?</p></section>
  <section class="box"><div class="tag">Archivo civil &nbsp; / &nbsp; ${slot}</div>${slots()}${installPanel()}${saved?'<h3>'+esc(saved.name)+'</h3>'+B('Continuar partida','load',true)+'<details><summary>Crear otra partida</summary>':''}
  <h3>Primera generación</h3><p class="sub">18 años · Elige tu punto de partida</p>
@@ -411,7 +416,7 @@ $('importer').onchange=async e=>{
  try{
  check(file.size<24000000,'Archivo demasiado grande.');let state=JSON.parse(await file.text());valid(state);
  if((g||load())&&!confirm('La copia reemplazará el guardado actual. ¿Continuar?'))return;
- safeState(state);save();say('Copia importada.');
+ if(!state.schema){state=migrate3(state);if(!state)return}safeState(state);save();say('Copia importada.');
  }catch(err){g=before;render();say('No se pudo importar la copia.')}
 }
 document.addEventListener('submit',e=>{
@@ -423,4 +428,4 @@ document.addEventListener('submit',e=>{
  if(load()&&!confirm('Se reemplazará tu partida actual. ¿Crear una nueva?'))return;
  create(name,0);createProfile();trail=[];save();render();window.scrollTo(0,0)
 });
-expandCatalog();catalog();extraTabs();extraEvents();Object.assign(dilemmas,cityStories);render();initStorage().then(restore);startPWA();
+expandCatalog();catalog();extraTabs();extraEvents();Object.assign(dilemmas,cityStories);render();Promise.all([initStorage(),readOld3()]).then(()=>{if(!g&&!$('name')?.value)render();return restore()});startPWA();

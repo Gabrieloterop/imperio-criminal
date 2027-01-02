@@ -143,11 +143,12 @@ function planAdvance(minutes){
  while(g.t<until&&!locked()&&!v.pause){
   if(g.plus.goal&&g.cash>=g.plus.goal){noticeV('Meta de efectivo alcanzada · '+pv(g.plus.goal),0,9);g.plus.goal=0;break}
   check(++guard<90000,'La agenda no avanzó.');
+  if(g.route3){tick(Math.min(until-g.t,g.route3.left));continue}
   if(v.running){
    const t=v.running;
    let before=g.t,step=Math.min(until-g.t,t.left,DAY-clock(),t.travel||DAY);
    tick(step);t.left-=g.t-before;
-   if(t.travel){t.travel-=g.t-before;if(!t.travel&&!inJail()&&t.city===g.city){g.z=t.z;g.sim.place=t.site}}
+   if(t.travel){t.travel-=g.t-before;if(!t.travel&&!inJail()&&t.city===g.city){g.node3=null;g.z=t.z;g.sim.place=t.site}}
    if(t.left<=0){v.running=null;if(!g.death)finishAuto(t)}
    continue
   }
@@ -160,7 +161,7 @@ function planAdvance(minutes){
    if(t.reason){if(now)put(v.omitted,acts[task]+' · '+t.reason,8)}
    else if(now||!scheduled||g.t+t.travel+t.dur<=scheduled.when||task===6){
     v.running={...t,left:t.travel+t.dur};
-    if(!t.travel&&!t.jailed&&(t.site>=0||t.k===2)){g.z=t.z;g.sim.place=t.site}
+    if(!t.travel&&!t.jailed&&(t.site>=0||t.k===2)){g.node3=null;g.z=t.z;g.sim.place=t.site}
     if(t.travel){g.energy=clip(g.energy-1);log('En camino a '+(venues[t.site]?.[0]||districts[t.z])+' · '+t.travel+' min')}
     if(t.k===6)g.sim.slept=day();
     for(let s=nextPlan(g.t+1);s&&s.when<g.t+v.running.left;s=nextPlan(s.when+1))put(v.omitted,acts[s.kind]+' coincidió con '+acts[t.k],8);

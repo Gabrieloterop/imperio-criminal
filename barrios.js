@@ -31,7 +31,7 @@ function directory(){
 }
 function enterPlace(i){
  let [s,z,,,t]=venues[i],m=z===g.z?5:25;
- check(year()>=siteYear(i)&&isOpen(i,(clock()+m)%DAY),'El local estará cerrado a tu llegada.');g.z=z;g.sim.place=i;spend(m,1,'Llegas a '+s+'.');tab=0;
+ check(year()>=siteYear(i)&&isOpen(i,(clock()+m)%DAY),'El local estará cerrado a tu llegada.');g.energy=clip(g.energy-1);startRoute3(z,i,m,s,'pie',g.city,null,true);tab=0;
  if(!locked()&&[1,3,18,37,42,43,65,66].includes(i))tab=t;else if(!locked()&&[29,30].includes(i))tab=34
 }
 function peopleStatus(p){

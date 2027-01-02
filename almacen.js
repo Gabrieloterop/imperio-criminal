@@ -2,7 +2,7 @@
 // IndexedDB almacena tres ranuras y una copia anterior por ranura. El espejo síncrono
 // de localStorage permite recuperar incluso si el navegador interrumpe una escritura.
 let storageDB=null,storageReady=typeof indexedDB==='undefined',localMode='localStorage',ramSlots={},saveSerial=Promise.resolve(),lastStamp=0;
-const storageName='ImperioCriminalLegado2',storageStore='partidas';
+const storageName='ImperioCriminalCiudad3',storageStore='partidas';
 function openStorage(){
  return new Promise((resolve,reject)=>{
   const req=indexedDB.open(storageName,1);
@@ -30,10 +30,10 @@ function idbWrite(record){
  })
 }
 function localEntry(s){
- try{let state=localStorage.getItem('vesper.legado2.'+s);return state?{slot:s,state,stamp:Number(localStorage.getItem('vesper.legado2.stamp.'+s))||0}:null}catch{return null}
+ try{let state=localStorage.getItem('vesper.ciudad3.'+s);return state?{slot:s,state,stamp:Number(localStorage.getItem('vesper.ciudad3.stamp.'+s))||0}:null}catch{return null}
 }
 function localMirror(record){
- try{localStorage.setItem('vesper.legado2.'+record.slot,record.state);localStorage.setItem('vesper.legado2.stamp.'+record.slot,String(record.stamp));return true}catch{return false}
+ try{localStorage.setItem('vesper.ciudad3.'+record.slot,record.state);localStorage.setItem('vesper.ciudad3.stamp.'+record.slot,String(record.stamp));return true}catch{return false}
 }
 function stateFor(s){
  try{return JSON.parse((ramSlots[s]||localEntry(s))?.state||'null')}catch{return null}
@@ -55,6 +55,9 @@ async function initStorage(){
 }
 function persistState(s,text){
  let prev=ramSlots[s]||localEntry(s);
+ const disk=localEntry(s);
+ if(disk&&disk.stamp>(prev?.stamp||0)&&disk.state!==text){saveOK=false;say('Otra ventana guardó esta partida. Exporta tu copia y recarga.');return false}
+ if(prev?.state===text&&saveOK)return true;
  lastStamp=Math.max(lastStamp+1,Date.now());
  const record={slot:s,state:text,stamp:lastStamp,previous:prev?.state!==text?prev?.state||null:prev?.previous||null};
  record.history=[...new Set([record.previous,...(prev?.history||[])].filter(v=>v&&v!==text))].slice(0,3);

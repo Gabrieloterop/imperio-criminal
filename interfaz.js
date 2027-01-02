@@ -26,7 +26,7 @@ function digest(){
  return '<label>Buscar en el diario<input id="findnews" maxlength="50" value="'+esc(w.newsfilter||'')+'"></label>'+B('Buscar','breaknews')+(w.newsfilter?group(...g.news.map((n,i)=>norm(n.notes.join(' ')).includes(norm(w.newsfilter))?B(fmtDate(n.d),'issue '+i):'').filter(Boolean).slice(0,30)):'')
 }
 let slot=1,db=false,queue=Promise.resolve(),refs={},serverMode=location.protocol==='http:'&&location.hostname==='127.0.0.1'&&location.port==='18992';
-const bucket=()=> 'vesper.legado2.'+slot;
+const bucket=()=> 'vesper.ciudad3.'+slot;
 function load(){return stateFor(slot)}
 function save(){
  if(!g)return;
@@ -48,13 +48,13 @@ async function restore(){
  }catch{}
 }
 function safeState(s){
- valid(s);if(s.world){check(['bag','mail','rivals','plots','shops','bio','tree','life'].every(k=>Array.isArray(s.world[k]))&&s.world.shops.length===36&&s.world.rivals.length===6,'Copia dañada.')}
+ valid(s);valid3(s);if(s.world){check(['bag','mail','rivals','plots','shops','bio','tree','life'].every(k=>Array.isArray(s.world[k]))&&s.world.shops.length===36&&s.world.rivals.length===6,'Copia dañada.')}
  let before=g;
- try{g=s;initWorld();trail=[];idx=0;tab=0;spot=-1;nation=false;render()}catch(e){g=before;throw e}
+ try{g=s;g.schema=3;initWorld();trail=[];idx=0;tab=0;spot=-1;nation=false;render()}catch(e){g=before;throw e}
 }
 function slots(){
  return group(...[1,2,3].map(i=>B('Partida '+i,'slot '+i,slot===i?2:0)))+
- (refs[slot]?B('Recuperar desde SQLite','sql'):'')+' '+(serverMode?B('Copia anterior de SQLite','restore'):'')+' '+(ramSlots[slot]?.previous?fold('Respaldos locales',group(...(ramSlots[slot].history||[ramSlots[slot].previous]).map((raw,i)=>{try{let x=JSON.parse(raw);return B('Copia '+(i+1)+' · '+x.name+' · Día '+(1+Math.floor(x.t/DAY))+' '+hourStr(x.t),'localPrevious '+i)}catch{return ''}}))):'')
+ (legacy3[slot]&&!load()?B('Copiar partida 2.1 · '+slot,'legacy3',true):'')+(refs[slot]?B('Recuperar desde SQLite','sql'):'')+' '+(serverMode?B('Copia anterior de SQLite','restore'):'')+' '+(ramSlots[slot]?.previous?fold('Respaldos locales',group(...(ramSlots[slot].history||[ramSlots[slot].previous]).map((raw,i)=>{try{let x=JSON.parse(raw);return B('Copia '+(i+1)+' · '+x.name+' · Día '+(1+Math.floor(x.t/DAY))+' '+hourStr(x.t),'localPrevious '+i)}catch{return ''}}))):'')
 }
 async function previous(){
  let r=await fetch('/previous/'+slot);if(!r.ok){say('Sin respaldos disponibles.');return}
@@ -64,6 +64,7 @@ async function previous(){
 function run(c,txt=''){
  if(progress21){if(c==='cancel21')progress21.stop=true;return}if(c==='long21'){longRun21();return}
  if(!storageReady)return;
+ if(c==='legacy3'){recover3();return}
  if(c==='installApp'){installApp().catch(()=>say('Abre el menú de Chrome para instalar.'));return}
  if(c==='persistApp'){requestPersistence();return}
  if(c.startsWith('localPrevious')){localPrevious(Number(c.split(' ')[1]||0)).catch(()=>say('No se pudo restaurar.'));return}
@@ -86,11 +87,15 @@ function run(c,txt=''){
  let lastName=g.name;
  delete g.sim.previewIndex;
  const beforeTime=g.t,taskWas=g.v2.running;
+ if(taskWas&&!locked()&&!/^(wait|nextEvent|untilNext|follow|choice|tab|back|favorite|foldbar|font|period21|area21|worker21|filter|issue|quiet|alertRead|alertFilter|alertOpen|jobFilter|showCat|find|findGood|csv21)\b/.test(c)){
+   if(!confirm('Hay una actividad en curso. ¿Abandonar '+acts[taskWas.k]+'? Quedan '+taskWas.left+' min. No se cobrará un turno incompleto.'))return;
+   g.v2.running=null;log('Abandonas '+acts[taskWas.k]+'.');
+ }
  purpose21=actionText21(c);act(c,txt);purpose21="";sync21();
  if(taskWas&&g.v2.running===taskWas&&g.t!==beforeTime&&!/^(wait|nextEvent|untilNext|follow|choice)\b/.test(c)){g.v2.running=null;log('Interrumpiste la actividad programada.')}
  if(g.t!==beforeTime&&!/^(wait|nextEvent|untilNext|follow|choice)\b/.test(c))g.v2.resume=0;
  let [command,,mode]=c.split(' ');
- crossPaths(command,+mode);
+ if(!['wait','follow','nextEvent','untilNext'].includes(command)&&!g.route3)crossPaths(command,+mode);
  if(locked())g.world.chat=null;
  if(/^(apply|asset|hire|marry|vehicle|child|fire|will|heir|trip|duel)\b/.test(c))milestone(lastName+' · '+g.log[0][1]);
  if(c.startsWith('marry '))g.world.tree.push(g.name+' + '+mate().name);

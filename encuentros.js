@@ -8,7 +8,7 @@ function crossPaths(k,j){
  let rate=Math.min(.88,.36+g.sim.attr[3]*.028+g.sim.sk[0]/600+(source==='bus'?.15:0));
  if(clock()<360||clock()>=1380||rnd()>rate)return;
  let pool=g.people.filter(p=>present(p)&&!p.task&&p.last!==day()&&!(p.until>g.t));
- let stranger=crowd()[0],p=stranger&&(!pool.length||rnd()<.62)?promote(stranger.uid):pool.length?pick(pool):null;
+ let stranger=k!=='wait'&&crowd()[0],p=stranger&&(!pool.length||rnd()<.62)?promote(stranger.uid):pool.length?pick(pool):null;
  if(!p||p.promise||p.appointment||p.rel?.rencor>=6)return;
  let lines={
  bus:['Disculpa, ¿ya pasó el autobús del centro?','¿Has visto pasar el autobús que va al centro?'],
