@@ -73,7 +73,7 @@ function storyBeat(p,c,key,grade,data){
  case 'busJob':if(p.candidate)return S('Por ahora busco trabajo. ¿También estás buscando?',R('workSearch','Sí. ¿Has visto alguna vacante?'),askPlan,move);return S('Trabajo de '+p.job+'. Me costó conseguir este horario. Por fin voy a tener las tardes libres.',R('workSearch','¿Sabes si están buscando a alguien más?'),R('goal','¿Qué piensas hacer con las tardes libres?'),intro);
  case 'encourage':return S('Tienes razón. Salí con tanta anticipación que ni desayuné.',share,R('busJob','¿Y qué trabajo te tiene así?'),intro);
  case 'taxi':return S('El taxi nos cobra 4 PV entre los dos. Yo puedo poner mi mitad. ¿Nos vamos?',R('taxiYes','Sí, vamos al centro.',12,2),R('busJob','Mejor esperemos. ¿En qué trabajas?'),R('directions','Voy a preguntar por el autobús primero.'));
- case 'taxiYes':g.z=2;a.place=-1;c.spot=talkSpot();p.cash=amt(Math.max(0,p.cash-2));p.taxiDay=d;remember(p,'Compartimos un taxi al centro.');
+ case 'taxiYes':delete g.lastDoor3;delete g.node3;g.z=2;a.place=-1;c.spot=talkSpot();p.cash=amt(Math.max(0,p.cash-2));p.taxiDay=d;remember(p,'Compartimos un taxi al centro.');
   return S('¡Llegamos con tiempo! Gracias por compartir el taxi conmigo.',R('busJob','Me alegro. ¿Cuál es tu puesto?'),intro);
  case 'busAfter':p.busClosed=true;memory('shift','Me contó cómo terminó el primer día del nuevo turno.');
   return S((d===p.busDay+1?'¡Lo de ayer! ':'¿Recuerdas el día que coincidimos en la parada? ')+(p.taxiDay===p.busDay?'El taxi nos salvó. ':'El autobús apareció justo a tiempo. ')+'Llegué antes que el encargado.',R('shiftResult','¿Cómo te fue con el nuevo horario?'),R('colleagues','¿Qué tal tus compañeros?'),R('workSearch','¿Supiste si necesitan a alguien más?'));

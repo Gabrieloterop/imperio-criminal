@@ -29,6 +29,13 @@ def database(slot=None,payload=None):
         return dict(con.execute("SELECT slot,json FROM partidas WHERE id IN (SELECT max(id) FROM partidas GROUP BY slot)"))
 
 class Game(BaseHTTPRequestHandler):
+    def handle(self):
+        try:
+            super().handle()
+        except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError):
+            # Chrome puede cancelar las peticiones pendientes al recargar.
+            self.close_connection = True
+
     def send_bytes(self, code, mime, data):
         self.send_response(code)
         self.send_header("Content-Type", mime if mime.startswith("image/") else mime + "; charset=utf-8")

@@ -210,7 +210,7 @@ function fight(a){
  }
 }
 function heir(i){
- delete g.route3;delete g.node3;delete g.order3;for(let person of g.people)delete person.hilo3;const p=g.people[i];check(p&&!p.departed&&age(p)>=18&&family().includes(p),'Familiar no elegible.');
+ delete g.route3;delete g.lastDoor3;delete g.node3;delete g.order3;for(let person of g.people)delete person.hilo3;const p=g.people[i];check(p&&!p.departed&&age(p)>=18&&family().includes(p),'Familiar no elegible.');
  let w=g.people[g.will];if(!w||w.departed||!family().includes(w))w=p;
  let W=g.world;
  W.tree.push(g.name+' falleció · Continúa '+p.name);W.chat=null;W.clan=-1;W.body={caracter:p.trait,aspecto:p.style||'Sin describir'};W.team='';W.mail=[];W.party=0;W.cases=[];W.investigation=0;

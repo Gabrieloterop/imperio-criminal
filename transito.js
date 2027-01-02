@@ -9,19 +9,30 @@ function valid3(s){
  if(s.v2?.running)check(Number.isSafeInteger(s.v2.running.left)&&s.v2.running.left>0&&acts[s.v2.running.k],'Actividad dañada.');
  for(let n of [s.node3,r?.node,r?.origin])if(n)check(Array.isArray(n)&&n.length===2&&n.every(x=>Number.isInteger(x)&&x>=0)&&n[0]<=60&&n[1]<=32&&(!(n[0]%4)||!(n[1]%4)),'Ubicación incorrecta.');
 }
+function streetSite3(){
+ const d=g.lastDoor3;
+ if(g.sim.place>=0)return g.sim.place;
+ return d&&d.city===g.city&&d.z===g.z&&venues[d.site]?.[1]===g.z?d.site:-1
+}
+function leaveAtDoor3(){
+ if(g.sim.place>=0){
+  g.lastDoor3={city:g.city,z:g.z,site:g.sim.place};
+  g.node3=null;g.sim.place=-1;
+ }
+}
 function startRoute3(z,site,total,name,mode='pie',city=g.city,node=null,instant=false){
  check(!g.route3&&!g.v2.running&&!locked()&&!inJail(),'Termina la actividad actual.');
  check(total>0&&Number.isSafeInteger(total)&&districts[z]&&cities[city],'Ruta no disponible.');
- g.route3={city,z,site,total,left:total,name,mode,node,from:g.sim.place,origin:g.node3||null};
+ g.route3={city,z,site,total,left:total,name,mode,node,from:streetSite3(),origin:g.sim.place>=0?null:g.node3||null};
  g.sim.place=-1;g.sim.intro=null;
  log('En camino a '+name+' · '+total+' min');
  if(instant)tick(total)
 }
 function arrive3(){
- const r=g.route3;delete g.route3;
+ const r=g.route3;delete g.route3;delete g.lastDoor3;
  g.city=r.city;g.z=r.z;g.node3=r.node;g.sim.place=r.site;
  if(!g.sim.seen.includes(g.city))g.sim.seen.push(g.city);
- if(r.site>=0&&!isOpen(r.site)){g.sim.place=-1;log('Llegas al cierre de '+r.name);return}
+ if(r.site>=0&&!isOpen(r.site)){leaveAtDoor3();log('Llegas al cierre de '+r.name);return}
  log('Llegas a '+r.name+'.')
 }
 function socialClock3(){

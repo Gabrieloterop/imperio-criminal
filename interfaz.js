@@ -36,8 +36,8 @@ function save(){
   const pending=saveSerial;
   if(typeof navigator!=='undefined'&&navigator.onLine===false)return;
   queue=queue.then(async()=>{
-   if(await pending===false||blockedSlots3.has(s))return;refs[s]=text;
-   try{let r=await fetch('/save',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({slot:s,state:text}),signal:typeof AbortSignal!=='undefined'&&AbortSignal.timeout?AbortSignal.timeout(5000):undefined});if(!r.ok)throw Error();db=true}
+   if(await pending===false||blockedSlots3.has(s)||db&&refs[s]===text)return;
+   try{let r=await fetch('/save',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({slot:s,state:text}),signal:typeof AbortSignal!=='undefined'&&AbortSignal.timeout?AbortSignal.timeout(5000):undefined});if(!r.ok)throw Error();refs[s]=text;db=true}
    catch{db=false;refreshStorageLabel()}
   })
  }
